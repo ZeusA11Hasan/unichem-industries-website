@@ -1,0 +1,51 @@
+@import url("https://fonts.googleapis.com/css2?family=Anton&family=Inter:opsz,wght@14..32,100..900&display=swap");
+
+@import "tailwindcss";
+
+@theme {
+  --font-anton: "Anton", sans-serif;
+  --font-sans: "Inter", sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: #ffffff;
+  }
+  body {
+    min-height: 100dvh;
+    font-size: 1rem;
+    font-weight: 400;
+    color: #090909;
+    padding: 0.875rem;
+    background-color: #ffffff;
+  }
+}
+
+.font-anton {
+  font-family: "Anton", sans-serif;
+}
+
+/* Custom interactive animation effects */
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(1deg); }
+}
+
+.animate-floating {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+::-webkit-scrollbar-thumb {
+  background: #abb9de;
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #183fad;
+}
