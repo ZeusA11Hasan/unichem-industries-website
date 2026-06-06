@@ -11,6 +11,7 @@
   html {
     background-color: #ffffff;
   }
+
   body {
     min-height: 100dvh;
     font-size: 1rem;
@@ -25,27 +26,45 @@
   font-family: "Anton", sans-serif;
 }
 
-/* Custom interactive animation effects */
-@keyframes float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-6px) rotate(1deg); }
+/* --------------------------------------------------------------------------
+   Lenis smooth scrolling (required base styles).
+   Keeps native page scrolling intact while letting Lenis manage interpolation.
+   -------------------------------------------------------------------------- */
+html.lenis,
+html.lenis body {
+  height: auto;
 }
 
-.animate-floating {
-  animation: float 6s ease-in-out infinite;
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 10px;
 }
+
 ::-webkit-scrollbar-track {
   background: #ffffff;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #abb9de;
   border-radius: 5px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: #183fad;
 }

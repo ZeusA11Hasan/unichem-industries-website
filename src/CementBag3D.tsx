@@ -25,7 +25,7 @@ function CementBagModel() {
 
     // Smooth hover
     meshRef.current.position.y =
-      -0.550 + Math.sin(t * 0.7) * 0.03;
+      -0.550 + Math.sin(t * 2.35) * 0.06;
 
     // Slight right-facing sway
     meshRef.current.rotation.y =
@@ -35,9 +35,9 @@ function CementBagModel() {
   return (
     <group
       ref={meshRef}
-      position={[0, -50, -0.25]}
-      rotation={[-Math.PI / 2.051, 0.5, 0.7]}
-      scale={3.8}
+      position={[0, -0.15, -0.25]}
+      rotation={[-Math.PI / 2.2, 0.5, 0.7]}
+      scale={4}
     >
       <primitive object={scene} />
     </group>
