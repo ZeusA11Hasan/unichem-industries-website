@@ -1,7 +1,12 @@
-import { Suspense, lazy } from "react";
+import { useRef } from "react";
+import * as THREE from "three";
 import { useLenis } from "./hooks/useLenis";
-
-const CementBag3D = lazy(() => import("./CementBag3D"));
+import { useScrollStory } from "./hooks/useScrollStory";
+import WhyUnichem from "./components/WhyUnichem";
+import Chatbot from "./components/Chatbot";
+import AboutUnichem from "./components/AboutUnichem";
+import CementBag3D from "./CementBag3D";
+import heroImage from "./assets/hero.png";
 
 interface Product {
   name: string;
@@ -12,20 +17,6 @@ interface Product {
 }
 
 const products: Product[] = [
-  {
-    name: "Lattice Lock C-1",
-    price: 120,
-    originalPrice: 200,
-    image: "https://images.unsplash.com/photo-1507668077129-56e32842fceb?auto=format&fit=crop&w=600&q=80",
-    desc: "Crystalline dry-mix polymer admixture for self-healing concrete matrices."
-  },
-  {
-    name: "Flex-Crete 80",
-    price: 80,
-    originalPrice: 200,
-    image: "https://images.unsplash.com/photo-1590069261209-f8e9b8642343?auto=format&fit=crop&w=600&q=80",
-    desc: "Highly elastic mortar additive to prevent cracking under high tensile stress."
-  },
   {
     name: "HydroShield Marine",
     price: 150,
@@ -44,7 +35,7 @@ const products: Product[] = [
     name: "ThermaScreed Additive",
     price: 60,
     originalPrice: 200,
-    image: "https://images.unsplash.com/photo-1581094288338-2314dddb7ecc?auto=format&fit=crop&w=600&q=80",
+    image: heroImage,
     desc: "Lightweight thermal insulation polymer blend for architectural screeds."
   },
   {
@@ -81,8 +72,46 @@ export default function App() {
   // Initialize premium smooth scrolling (Lenis + GSAP ScrollTrigger sync).
   useLenis();
 
+  // Section refs for scroll story
+  const heroRef = useRef<HTMLElement>(null);
+  const aboutRef = useRef<HTMLElement>(null);
+  const productsRef = useRef<HTMLElement>(null);
+  const whyRef = useRef<HTMLElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
+  // scrollGroupRef: the THREE.Group GSAP targets for all 3D transforms
+  const heroScrollGroupRef = useRef<THREE.Group | null>(null);
+  // Separate About bag ref (kept for future use inside About canvas)
+  const aboutBagRef = useRef<THREE.Group | null>(null);
+  void aboutBagRef; // suppress unused-var warning
+  // landedRef: true once the bag has settled on the About podium
+  const landedRef = useRef<boolean>(false);
+  // Ref to the stage image inside About – target for Hero → About transition
+  const aboutStageRef = useRef<HTMLImageElement>(null);
+  // Ref to the first product card – target for About → Products transition
+  const productTargetRef = useRef<HTMLLIElement>(null);
+
+  // Initialise GSAP scroll story – all scroll-driven transforms target the .scroll-group
+  useScrollStory({
+    heroRef,
+    aboutRef,
+    productsRef,
+    whyRef,
+    footerRef,
+    scrollGroupRef: heroScrollGroupRef,
+    landedRef,
+    aboutStageRef,
+    productTargetRef,
+  });
+
   return (
     <div className="max-w-[92rem] mx-auto px-1.5 md:px-0 bg-white min-h-screen" style={{ backgroundColor: "#ffffff" }}>
+
+      {/* ─────────────────────────────────────────────────────────
+          FIXED 3D CANVAS OVERLAY — travels across Hero & About
+          Canvas sits at z-index 50 with pointer-events:none so
+          all HTML interactions beneath it remain fully clickable.
+          ───────────────────────────────────────────────────── */}
+      <CementBag3D scrollGroupRef={heroScrollGroupRef} landedRef={landedRef} />
 
       {/* Hero Page Wrapper: full viewport height minus body padding */}
       <div className="flex flex-col min-h-[calc(100dvh-1.75rem)] mb-[0.875rem] relative">
@@ -112,7 +141,7 @@ export default function App() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 8.25 21 12m0 0-3.75 3.75M21 12H3" />
                 </svg>
               </div>
-              <span className="relative z-10 font-medium">Explore Collection</span>
+              <span className="relative z-10 font-medium">Contact Us</span>
             </a>
           </div>
         </nav>
@@ -120,7 +149,7 @@ export default function App() {
         {/* ----------------------------------------------------
             SECTION 1: HERO - Exactly matching the Mugsy Header layout
             ---------------------------------------------------- */}
-        <header id="hero" className="w-full bg-[#183fad] text-white px-3.5 pb-3.5 pt-4 sm:pt-6 rounded-b-4xl relative z-0 overflow-visible -mt-[1px] flex-grow flex flex-col justify-between">
+        <header id="hero" ref={heroRef} className="w-full bg-[#183fad] text-white px-3.5 pb-3.5 pt-4 sm:pt-6 rounded-b-4xl relative z-0 overflow-visible -mt-[1px] flex-grow flex flex-col justify-between">
 
           {/* Giant header title spells UNICHEM using vector paths */}
           <svg viewBox="0 0 46 11" fill="none" xmlns="http://www.w3.org/2000/svg" className="mx-auto max-w-[85rem] object-contain w-full mt-6 sm:mt-10">
@@ -200,24 +229,20 @@ export default function App() {
             </div>
           </div>
 
-          {/* 3D Cement Bag Model — larger canvas to prevent clipping */}
-          <div className="hidden md:block absolute bottom-0 left-[50%] -translate-x-1/2 z-40 select-none overflow-visible" style={{ width: '850px', height: '850px' }}>
-            <Suspense fallback={
-              <div className="w-full h-full flex items-center justify-center">
-                <div className="w-12 h-12 border-4 border-white/30 border-t-[#F1BF0A] rounded-full animate-spin" />
-              </div>
-            }>
-              <CementBag3D />
-            </Suspense>
-          </div>
-
+          {/* 3D Cement Bag Model — starts in hero and scrolls down */}
         </header>
+
       </div>
+
+      {/* ----------------------------------------------------
+      SECTION 2: ABOUT UNICHEM - Premium science-driven section
+      ---------------------------------------------------- */}
+      <AboutUnichem sectionRef={aboutRef} bagRef={aboutBagRef} stageRef={aboutStageRef} />
 
       {/* ----------------------------------------------------
           SECTION 9: MAIN EXPLORE GRID - Exactly styled like the original products grid
           ---------------------------------------------------- */}
-      <main id="collection" className="mt-20 overflow-hidden">
+      <main id="collection" ref={productsRef} className="mt-20 overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-end gap-4 md:gap-10">
           <h1 className="font-anton text-5xl/14 md:text-6xl/18 flex-1 text-[#090909]">EXPLORE THE <br className="hidden md:inline" />COLLECTION</h1>
           <div className="flex-1 space-y-4 text-[#090909]/75">
@@ -235,9 +260,15 @@ export default function App() {
         </div>
 
         {/* Product Cards Grid: Exact Mugsy template */}
-        <ul id="product-list" role="list" className="grid grid-cols-1 gap-6 min-[480px]:grid-cols-2 md:grid-cols-3 mt-10">
+        <ul id="product-list" role="list" className="grid grid-cols-1 gap-6 min-[480px]:grid-cols-2 md:grid-cols-3 md:auto-rows-fr mt-10">
           {products.map((product) => (
-            <li key={product.name} className="col-span-1 flex flex-col rounded-3xl overflow-hidden bg-[#e9ecf6]">
+            <li
+              key={product.name}
+              className={`col-span-1 flex flex-col rounded-3xl overflow-hidden bg-[#e9ecf6] product-card ${product.name === "ThermaScreed Additive"
+                ? "md:col-start-2 md:row-start-1 md:row-span-2"
+                : ""
+                }`}
+            >
               <div>
                 {/* Header pricing block */}
                 <div className="flex">
@@ -273,19 +304,41 @@ export default function App() {
               </div>
 
               {/* Product image */}
-              <div className="flex flex-1 flex-col px-2 pb-2 bg-[#e9ecf6]">
-                <img src={product.image} alt={product.name} className="select-none pointer-events-none w-full shrink-0 rounded-2xl h-80 object-cover bg-[#dfe4f1]" />
+              <div className={`flex flex-1 flex-col px-2 pb-2 bg-[#e9ecf6] ${product.name === "ThermaScreed Additive" ? "gap-2" : ""}`}>
+                {product.name === "ThermaScreed Additive" ? (
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="select-none pointer-events-none w-full flex-1 min-h-[32rem] rounded-2xl object-cover object-center bg-[#dfe4f1]"
+                  />
+                ) : (
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="select-none pointer-events-none w-full shrink-0 rounded-2xl object-cover bg-[#dfe4f1] h-80"
+                  />
+                )}
                 <p className="text-[11px] text-[#090909]/60 px-1 pt-2 leading-tight">{product.desc}</p>
               </div>
             </li>
           ))}
+
+          <li
+            aria-hidden="true"
+            className="hidden md:block md:col-start-3 md:row-start-1 md:h-[24rem] rounded-3xl overflow-hidden bg-[#e9ecf6]"
+          />
+
         </ul>
       </main>
+
+      {/* WHY UNICHEM SECTION */}
+      {/* Pass the same bagRef used for the About section to ensure the 3D model works */}
+      <WhyUnichem />
 
       {/* ----------------------------------------------------
           FOOTER: Exactly matching the Mugsy Footer layout
           ---------------------------------------------------- */}
-      <footer className="max-w-[92rem] mx-auto bg-[#183fad] text-white px-4 sm:px-9.5 pb-4 mt-20 pt-6 sm:pt-10 rounded-t-4xl relative z-0 overflow-hidden">
+      <footer ref={footerRef} className="max-w-[92rem] mx-auto bg-[#183fad] text-white px-4 sm:px-9.5 pb-4 mt-20 pt-6 sm:pt-10 rounded-t-4xl relative z-0 overflow-hidden">
 
         {/* Navigation list in footer */}
         <nav className="-mb-6 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm/6">
@@ -324,7 +377,8 @@ export default function App() {
           <p className="mt-4 sm:mt-8 text-sm/6 text-white/50 text-center md:text-left md:order-1 md:mt-0">© 2026 UNICHEM Industries Inc. All rights reserved.</p>
         </div>
       </footer>
-
+      {/* Chatbot floating button and UI */}
+      <Chatbot />
     </div>
   );
 }
