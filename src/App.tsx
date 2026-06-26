@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import * as THREE from "three";
 import { useLenis } from "./hooks/useLenis";
 import { useScrollStory } from "./hooks/useScrollStory";
@@ -76,31 +76,19 @@ export default function App() {
   const heroRef = useRef<HTMLElement>(null);
   const aboutRef = useRef<HTMLElement>(null);
   const productsRef = useRef<HTMLElement>(null);
-  const whyRef = useRef<HTMLElement>(null);
-  const footerRef = useRef<HTMLElement>(null);
-  // scrollGroupRef: the THREE.Group GSAP targets for all 3D transforms
-  const heroScrollGroupRef = useRef<THREE.Group | null>(null);
-  // Separate About bag ref (kept for future use inside About canvas)
-  const aboutBagRef = useRef<THREE.Group | null>(null);
-  void aboutBagRef; // suppress unused-var warning
-  // landedRef: true once the bag has settled on the About podium
-  const landedRef = useRef<boolean>(false);
-  // Ref to the stage image inside About – target for Hero → About transition
-  const aboutStageRef = useRef<HTMLImageElement>(null);
-  // Ref to the first product card – target for About → Products transition
-  const productTargetRef = useRef<HTMLLIElement>(null);
+  // scrollGroupRef connects the rendered THREE.Group to the R3F canvas.
+  const scrollGroupRef = useRef<THREE.Group | null>(null);
+  const [scrollGroup, setScrollGroup] = useState<THREE.Group | null>(null);
 
-  // Initialise GSAP scroll story – all scroll-driven transforms target the .scroll-group
+  // Separate About bag ref (kept for the About section component)
+  const aboutBagRef = useRef<THREE.Group | null>(null);
+  const aboutStageRef = useRef<HTMLImageElement>(null);
+
+  // Initialise GSAP scroll story once the actual THREE.Group exists.
   useScrollStory({
-    heroRef,
     aboutRef,
     productsRef,
-    whyRef,
-    footerRef,
-    scrollGroupRef: heroScrollGroupRef,
-    landedRef,
-    aboutStageRef,
-    productTargetRef,
+    scrollGroup,
   });
 
   return (
@@ -111,7 +99,7 @@ export default function App() {
           Canvas sits at z-index 50 with pointer-events:none so
           all HTML interactions beneath it remain fully clickable.
           ───────────────────────────────────────────────────── */}
-      <CementBag3D scrollGroupRef={heroScrollGroupRef} landedRef={landedRef} />
+      <CementBag3D scrollGroupRef={scrollGroupRef} onGroupReady={setScrollGroup} />
 
       {/* Hero Page Wrapper: full viewport height minus body padding */}
       <div className="flex flex-col min-h-[calc(100dvh-1.75rem)] mb-[0.875rem] relative">
@@ -338,7 +326,7 @@ export default function App() {
       {/* ----------------------------------------------------
           FOOTER: Exactly matching the Mugsy Footer layout
           ---------------------------------------------------- */}
-      <footer ref={footerRef} className="max-w-[92rem] mx-auto bg-[#183fad] text-white px-4 sm:px-9.5 pb-4 mt-20 pt-6 sm:pt-10 rounded-t-4xl relative z-0 overflow-hidden">
+      <footer className="max-w-[92rem] mx-auto bg-[#183fad] text-white px-4 sm:px-9.5 pb-4 mt-20 pt-6 sm:pt-10 rounded-t-4xl relative z-0 overflow-hidden">
 
         {/* Navigation list in footer */}
         <nav className="-mb-6 flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm/6">

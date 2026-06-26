@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useCallback, useEffect, useRef } from "react";
 import type React from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useGLTF, Environment, ContactShadows } from "@react-three/drei";
@@ -6,10 +6,10 @@ import * as THREE from "three";
 
 interface BagModelProps {
   scrollGroupRef: React.RefObject<THREE.Group | null>;
-  landedRef: React.RefObject<boolean>;
+  onGroupReady?: (group: THREE.Group | null) => void;
 }
 
-function CementBagModel({ scrollGroupRef, landedRef }: BagModelProps) {
+function CementBagModel({ scrollGroupRef, onGroupReady }: BagModelProps) {
   const { scene } = useGLTF("/cement_bag.glb");
   const hoverGroupRef = useRef<THREE.Group>(null);
 
@@ -23,52 +23,37 @@ function CementBagModel({ scrollGroupRef, landedRef }: BagModelProps) {
     scene.position.y -= newBox.min.y;
   }, [scene]);
 
-  // Hero idle float – frozen once the bag has landed on the podium
+  // Hero idle float – always active because the bag now stays in the fixed canvas.
   useFrame((state) => {
     if (!hoverGroupRef.current) return;
-    if (landedRef.current) return; // stop floating after landing
     const t = state.clock.elapsedTime;
-    hoverGroupRef.current.position.y = -0.18 + Math.sin(t * 1.8) * 0.05;
-    hoverGroupRef.current.rotation.y = 0.55 + Math.sin(t * 0.28) * 0.03;
-    hoverGroupRef.current.rotation.z = 0.03 + Math.sin(t * 0.22) * 0.012;
+    hoverGroupRef.current.position.y = -0.14 + Math.sin(t * 1.5) * 0.055;
+    hoverGroupRef.current.rotation.y = 0.18 + Math.sin(t * 0.32) * 0.035;
+    hoverGroupRef.current.rotation.z = 0.02 + Math.sin(t * 0.28) * 0.014;
   });
 
-  // Set the initial 3D position of the scroll‑group (outer wrapper)
+  const handleOuterGroupRef = useCallback(
+    (node: THREE.Group | null) => {
+      scrollGroupRef.current = node;
+      onGroupReady?.(node);
+    },
+    [onGroupReady, scrollGroupRef],
+  );
+
   useEffect(() => {
-    const group = scrollGroupRef?.current;
-    if (!group) return;
-
-    const setHeroStart = () => {
-      const isMobile = window.innerWidth < 768;
-      const isTablet = window.innerWidth < 1024;
-      if (isMobile) {
-        group.position.set(0, -0.18, 0);
-        group.rotation.set(-0.04, 0.12, 0);
-        group.scale.set(0.82, 0.82, 0.82);
-      } else if (isTablet) {
-        group.position.set(0, -0.1, 0);
-        group.rotation.set(-0.06, 0.16, 0);
-        group.scale.set(0.92, 0.92, 0.92);
-      } else {
-        group.position.set(0, -0.04, 0);
-        group.rotation.set(-0.08, 0.22, 0);
-        group.scale.set(1.05, 1.05, 1.05);
-      }
+    return () => {
+      onGroupReady?.(null);
     };
-
-    setHeroStart();
-    window.addEventListener("resize", setHeroStart);
-    return () => window.removeEventListener("resize", setHeroStart);
-  }, [scrollGroupRef]);
+  }, [onGroupReady]);
 
   return (
-    <group ref={scrollGroupRef}>
+    <group ref={handleOuterGroupRef} position={[0, 0, 0]} rotation={[0, 0, 0]} scale={1}>
       {/* Inner group handles the idle hover float and initial facing direction */}
       <group
         ref={hoverGroupRef}
-        position={[0, -0.02, -0.1]}
-        rotation={[-Math.PI / 2.06, 0.48, 0.32]}
-        scale={3.45}
+        position={[0, -0.04, -0.08]}
+        rotation={[-Math.PI / 2.08, 0.26, 0.18]}
+        scale={3.3}
       >
         <primitive object={scene} />
       </group>
@@ -80,23 +65,25 @@ useGLTF.preload("/cement_bag.glb");
 
 interface CementBag3DProps {
   scrollGroupRef: React.RefObject<THREE.Group | null>;
-  landedRef: React.RefObject<boolean>;
+  onGroupReady?: (group: THREE.Group | null) => void;
 }
 
-export default function CementBag3D({ scrollGroupRef, landedRef }: CementBag3DProps) {
+export default function CementBag3D({ scrollGroupRef, onGroupReady }: CementBag3DProps) {
   return (
     // Fixed full‑viewport overlay so the bag can travel between sections
     <div
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 50,
+        width: "100vw",
+        height: "100vh",
+        zIndex: 40,
         pointerEvents: "none",
       }}
     >
       <Canvas
         shadows
-        camera={{ position: [0, 1.05, 7.2], fov: 31 }}
+        camera={{ position: [0, 1.15, 7.25], fov: 30 }}
         gl={{
           antialias: true,
           alpha: true,
@@ -122,7 +109,7 @@ export default function CementBag3D({ scrollGroupRef, landedRef }: CementBag3DPr
 
           <Environment preset="studio" />
 
-          <CementBagModel scrollGroupRef={scrollGroupRef} landedRef={landedRef} />
+          <CementBagModel scrollGroupRef={scrollGroupRef} onGroupReady={onGroupReady} />
 
           {/* Ambient glow disc under the bag */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.92, 0]}>
