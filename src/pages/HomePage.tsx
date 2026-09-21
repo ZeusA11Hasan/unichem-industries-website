@@ -1,19 +1,20 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import * as THREE from "three";
 import { useLenis } from "../hooks/useLenis";
 import { useScrollStory } from "../hooks/useScrollStory";
 import WhyUnichem from "../components/WhyUnichem";
 import ContactSection from "../components/ContactSection";
-import Chatbot from "../components/Chatbot";
 import AboutUnichem from "../components/AboutUnichem";
 import CementBag3D from "../CementBag3D";
 import CartButton from "../components/CartButton";
 import WishlistButton from "../components/WishlistButton";
 import CartDrawer from "../components/CartDrawer";
-import CartFloatingButton from "../components/CartFloatingButton";
+import WhatsAppFloatingButton from "../components/WhatsAppFloatingButton";
 import ToastContainer from "../components/ui/Toast";
 import { products as allProducts } from "../data/products";
+import { bagSkins } from "../data/bagSkins";
 
 const homeProducts = allProducts.slice(0, 7);
 
@@ -21,25 +22,85 @@ export default function HomePage() {
   // Initialize premium smooth scrolling (Lenis + GSAP ScrollTrigger sync).
   useLenis();
 
+  const reduceMotion = useReducedMotion();
   const [cartOpen, setCartOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [bagSkinIndex, setBagSkinIndex] = useState(0);
+  const [swapDirection, setSwapDirection] = useState(1);
+  const [swapBusy, setSwapBusy] = useState(false);
+  const swapBusyRef = useRef(false);
+  const pauseAutoRef = useRef(false);
 
   // Section refs for scroll story
   const heroRef = useRef<HTMLElement>(null);
   const aboutRef = useRef<HTMLElement>(null);
   const productsRef = useRef<HTMLElement>(null);
+  const thermaCardRef = useRef<HTMLLIElement>(null);
+  const thermaSlotRef = useRef<HTMLDivElement>(null);
+
+  const cycleBagSkin = useCallback(
+    (dir: 1 | -1) => {
+      if (swapBusyRef.current) return;
+      setSwapDirection(dir);
+      setBagSkinIndex((i) => (i + dir + bagSkins.length) % bagSkins.length);
+    },
+    [],
+  );
+
+  const activeBagSkin = bagSkins[bagSkinIndex] ?? bagSkins[0];
+  /** Center tall card always matches the 3D bag currently in the scroll story */
+  const bagLandingProductId = activeBagSkin.productId;
+
+  const gridProducts = (() => {
+    const landing =
+      allProducts.find((p) => p.id === bagLandingProductId) ?? homeProducts[2];
+    const others = homeProducts.filter((p) => p.id !== landing.id);
+    // Keep landing in the middle slot (index 2) for the tall featured card layout
+    return [...others.slice(0, 2), landing, ...others.slice(2)];
+  })();
+
+  useEffect(() => {
+    swapBusyRef.current = swapBusy;
+  }, [swapBusy]);
+
+  // Auto-advance hero bag skins (forward: in from left, out to right)
+  useEffect(() => {
+    if (reduceMotion) return;
+    const AUTO_MS = 8000;
+    const id = window.setInterval(() => {
+      if (swapBusyRef.current || pauseAutoRef.current) return;
+      // Only while hero is still in view
+      const hero = heroRef.current;
+      if (hero) {
+        const top = hero.getBoundingClientRect().top;
+        if (top < -hero.offsetHeight * 0.55) return;
+      }
+      cycleBagSkin(1);
+    }, AUTO_MS);
+    return () => window.clearInterval(id);
+  }, [cycleBagSkin, reduceMotion]);
+
   // scrollGroupRef connects the rendered THREE.Group to the R3F canvas.
   const scrollGroupRef = useRef<THREE.Group | null>(null);
+  const floorFxRef = useRef<THREE.Group | null>(null);
   const [scrollGroup, setScrollGroup] = useState<THREE.Group | null>(null);
+  const [camera, setCamera] = useState<THREE.Camera | null>(null);
+  const [floorFx, setFloorFx] = useState<THREE.Group | null>(null);
 
   // Separate About bag ref (kept for the About section component)
   const aboutBagRef = useRef<THREE.Group | null>(null);
-  const aboutStageRef = useRef<HTMLImageElement>(null);
+  const aboutStageRef = useRef<HTMLDivElement>(null);
 
-  // Initialise GSAP scroll story once the actual THREE.Group exists.
+  // Initialise GSAP scroll story once the bag + camera exist.
   useScrollStory({
+    heroRef,
     aboutRef,
-    productsRef,
+    stageRef: aboutStageRef,
+    thermaCardRef,
+    thermaSlotRef,
     scrollGroup,
+    camera,
+    floorFx,
   });
 
   useEffect(() => {
@@ -49,24 +110,34 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="max-w-[92rem] mx-auto px-1.5 md:px-0 bg-white min-h-screen" style={{ backgroundColor: "#ffffff" }}>
+    <div className="max-w-[92rem] mx-auto px-1.5 md:px-0 bg-white min-h-screen overflow-x-hidden" style={{ backgroundColor: "#ffffff" }}>
       <ToastContainer />
       {/* ─────────────────────────────────────────────────────────
           FIXED 3D CANVAS OVERLAY — travels across Hero & About
           Canvas sits at z-index 50 with pointer-events:none so
           all HTML interactions beneath it remain fully clickable.
+          Degraded / unmounted below md, reduced-motion, or weak devices.
           ───────────────────────────────────────────────────── */}
-      <CementBag3D scrollGroupRef={scrollGroupRef} onGroupReady={setScrollGroup} />
+      <CementBag3D
+        scrollGroupRef={scrollGroupRef}
+        onGroupReady={setScrollGroup}
+        onCameraReady={setCamera}
+        floorFxRef={floorFxRef}
+        onFloorFxReady={setFloorFx}
+        skinIndex={bagSkinIndex}
+        swapDirection={swapDirection}
+        onSwapBusyChange={setSwapBusy}
+      />
 
-      {/* Hero Page Wrapper: full viewport height minus body padding */}
-      <div className="flex flex-col min-h-[calc(100dvh-1.75rem)] mb-[0.875rem] relative">
+      {/* Hero Page Wrapper: under full viewport */}
+      <div className="flex flex-col min-h-[calc(82dvh-1.75rem)] mb-[0.875rem] relative">
 
         {/* ----------------------------------------------------
             NAVBAR: Exactly matching the Mugsy layout
             ---------------------------------------------------- */}
-        <nav className="flex items-center w-full relative z-50 mb-0">
+        <nav className="flex flex-col w-full relative z-[100] mb-0">
           {/* Links and explore collection button */}
-          <div className="flex items-center justify-end min-[480px]:justify-between gap-4 flex-1 bg-[#183fad] text-white p-3.5 rounded-t-4xl">
+          <div className="flex items-center justify-between gap-3 sm:gap-4 flex-1 bg-[#183fad] text-white p-3.5 rounded-t-4xl">
             <div className="hidden md:block"></div>
 
             <ul className="hidden md:flex items-center gap-6 py-2.5">
@@ -74,30 +145,140 @@ export default function HomePage() {
               <li><Link to="/products" className="hover:text-[#F1BF0A] transition-colors">Products</Link></li>
             </ul>
 
-            <button type="button" className="md:hidden cursor-pointer rounded" aria-label="Toggle Menu">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="size-9">
-                <path fillRule="evenodd" d="M3 6.75A.75.75 0 0 1 3.75 6h16.5a.75.75 0 0 1 0 1.5H3.75A.75.75 0 0 1 3 6.75ZM3 12a.75.75 0 0 1 .75-.75h16.5a.75.75 0 0 1 0 1.5H3.75A.75.75 0 0 1 3 12Zm0 5.25a.75.75 0 0 1 .75-.75h16.5a.75.75 0 0 1 0 1.5H3.75a.75.75 0 0 1-.75-.75Z" clipRule="evenodd" />
-              </svg>
-            </button>
+            {/* Mobile: yellow control — lines morph into X */}
+            <motion.button
+              type="button"
+              className="md:hidden cursor-pointer rounded-full min-h-11 min-w-11 flex items-center justify-center bg-[#F1BF0A] text-[#090909] shadow-sm"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              whileTap={reduceMotion ? undefined : { scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 500, damping: 28 }}
+            >
+              <span className="relative block h-3.5 w-5" aria-hidden="true">
+                <motion.span
+                  className="absolute left-0 top-0 block h-[2.5px] w-full origin-center rounded-full bg-current"
+                  animate={
+                    mobileMenuOpen
+                      ? { top: "50%", y: "-50%", rotate: 45 }
+                      : { top: 0, y: 0, rotate: 0 }
+                  }
+                  transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 26 }}
+                />
+                <motion.span
+                  className="absolute left-0 top-1/2 block h-[2.5px] w-full -translate-y-1/2 origin-center rounded-full bg-current"
+                  animate={mobileMenuOpen ? { opacity: 0, scaleX: 0.4 } : { opacity: 1, scaleX: 1 }}
+                  transition={reduceMotion ? { duration: 0 } : { duration: 0.18 }}
+                />
+                <motion.span
+                  className="absolute left-0 bottom-0 block h-[2.5px] w-full origin-center rounded-full bg-current"
+                  animate={
+                    mobileMenuOpen
+                      ? { bottom: "50%", y: "50%", rotate: -45 }
+                      : { bottom: 0, y: 0, rotate: 0 }
+                  }
+                  transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 26 }}
+                />
+              </span>
+            </motion.button>
 
-            <a href="#contact" className="hidden min-[480px]:flex items-center gap-2 bg-[#F1BF0A] rounded-full py-1.5 pl-1.5 pr-4 text-[#090909] whitespace-nowrap relative after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-1.5 after:rounded-full after:bg-white after:h-9 after:w-9 hover:after:w-full after:transition-[width] after:duration-1600 after:ease-[linear(0,0.029_0.8%,0.13_1.8%,0.908_7.2%,1.051_9.1%,1.112_11.2%,1.116_12.2%,1.106_13.4%,1.007_19.5%,0.987_23.1%,1.001_35%,1)] overflow-hidden hover:after:h-full hover:after:left-0">
+            <a
+              href="#contact"
+              className="flex items-center gap-1.5 min-[480px]:gap-2 bg-[#F1BF0A] rounded-full py-1.5 pl-1.5 pr-3 min-[480px]:pr-4 text-[#090909] whitespace-nowrap relative after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-1.5 after:rounded-full after:bg-white after:h-9 after:w-9 hover:after:w-full after:transition-[width] after:duration-1600 after:ease-[linear(0,0.029_0.8%,0.13_1.8%,0.908_7.2%,1.051_9.1%,1.112_11.2%,1.116_12.2%,1.106_13.4%,1.007_19.5%,0.987_23.1%,1.001_35%,1)] overflow-hidden hover:after:h-full hover:after:left-0 min-h-11"
+              onClick={() => setMobileMenuOpen(false)}
+            >
               <div className="rounded-full p-1.5 relative z-10">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 8.25 21 12m0 0-3.75 3.75M21 12H3" />
                 </svg>
               </div>
-              <span className="relative z-10 font-medium">Contact Us</span>
+              <span className="relative z-10 font-medium text-sm min-[480px]:text-base">Contact Us</span>
             </a>
           </div>
+
+          {/* Mobile menu — slide + fade with staggered links */}
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <motion.div
+                className="md:hidden absolute left-0 right-0 top-full z-[110] pt-1"
+                role="dialog"
+                aria-label="Mobile navigation"
+                initial={reduceMotion ? false : { opacity: 0, y: -12, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.98 }}
+                transition={
+                  reduceMotion
+                    ? { duration: 0.12 }
+                    : { type: "spring", stiffness: 380, damping: 28, mass: 0.7 }
+                }
+              >
+                <div className="rounded-b-3xl rounded-t-2xl bg-[#0f1f4d] text-white shadow-2xl ring-1 ring-white/15 overflow-hidden origin-top">
+                  <motion.ul
+                    className="flex flex-col py-2"
+                    initial="closed"
+                    animate="open"
+                    exit="closed"
+                    variants={{
+                      open: {
+                        transition: reduceMotion
+                          ? { staggerChildren: 0 }
+                          : { staggerChildren: 0.06, delayChildren: 0.04 },
+                      },
+                      closed: {
+                        transition: reduceMotion
+                          ? { staggerChildren: 0 }
+                          : { staggerChildren: 0.03, staggerDirection: -1 },
+                      },
+                    }}
+                  >
+                    {(
+                      [
+                        { label: "Home", href: "#hero", type: "a" as const },
+                        { label: "Products", href: "/products", type: "link" as const },
+                        { label: "Contact", href: "#contact", type: "a" as const },
+                      ] as const
+                    ).map((item) => (
+                      <motion.li
+                        key={item.label}
+                        variants={{
+                          open: { opacity: 1, x: 0 },
+                          closed: { opacity: 0, x: reduceMotion ? 0 : -14 },
+                        }}
+                        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 28 }}
+                      >
+                        {item.type === "link" ? (
+                          <Link
+                            to={item.href}
+                            className="flex items-center min-h-12 px-5 py-3.5 text-base font-medium hover:bg-white/10 hover:text-[#F1BF0A] transition-colors"
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            {item.label}
+                          </Link>
+                        ) : (
+                          <a
+                            href={item.href}
+                            className="flex items-center min-h-12 px-5 py-3.5 text-base font-medium hover:bg-white/10 hover:text-[#F1BF0A] transition-colors"
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            {item.label}
+                          </a>
+                        )}
+                      </motion.li>
+                    ))}
+                  </motion.ul>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </nav>
 
         {/* ----------------------------------------------------
             SECTION 1: HERO - Exactly matching the Mugsy Header layout
             ---------------------------------------------------- */}
-        <header id="hero" ref={heroRef} className="w-full bg-[#183fad] text-white px-3.5 pb-3.5 pt-4 sm:pt-6 rounded-b-4xl relative z-0 overflow-visible -mt-[1px] flex-grow flex flex-col justify-between">
+        <header id="hero" ref={heroRef} className="w-full bg-[#183fad] text-white px-3.5 pb-3.5 pt-2 sm:pt-3 rounded-b-4xl relative z-auto sm:z-0 overflow-visible -mt-[1px] flex-grow flex flex-col justify-start sm:justify-between">
 
           {/* Giant header title spells UNICHEM using vector paths */}
-          <svg viewBox="0 0 46 11" fill="none" xmlns="http://www.w3.org/2000/svg" className="mx-auto max-w-[85rem] object-contain w-full mt-6 sm:mt-10">
+          <svg viewBox="0 0 46 11" fill="none" xmlns="http://www.w3.org/2000/svg" className="mx-auto max-w-[85rem] object-contain w-full mt-1 sm:mt-3 relative z-[50] sm:z-auto">
             {/* U */}
             <path d="M1 0V7C1 8.5 2 9.5 3.5 9.5C5 9.5 6 8.5 6 7V0H4.5V7C4.5 7.8 4 8.3 3.5 8.3C3 8.3 2.5 7.8 2.5 7V0H1Z" fill="white" />
             {/* N */}
@@ -114,19 +295,53 @@ export default function HomePage() {
             <path d="M40.5 9.5V0H42L43 5.5L44 0H45.5V9.5H44.3V3.5L43.3 9.5H42.7L41.7 3.5V9.5H40.5Z" fill="white" />
           </svg>
 
-          {/* Two-column middle panel inside header */}
-          <div className="mt-3 sm:mt-5 pt-4 bg-[#4565bc] rounded-4xl overflow-hidden">
-            <div className="flex flex-col sm:flex-row sm:items-stretch justify-between sm:bg-[#4565bc] rounded-b-4xl relative z-10 px-3 sm:px-6 pb-6">
-              <div className="flex flex-col justify-between">
-                <h2 className="text-[#F1BF0A] text-5xl font-anton tracking-wide">CHEMISTRY</h2>
-                <p className="mt-2 mb-6 sm:mb-0 sm:mt-0 sm:max-w-xs z-20">
-                  Engineering structural concrete performance from the molecular level up. Active dry co-polymers seal voids permanently.
-                </p>
+          {/* Mobile-only dark-blue slot: bag lives here (above dark blue, behind light blue) */}
+          <div className="relative h-56 sm:h-0 shrink-0" aria-hidden="true">
+            <div
+              data-bag-target="hero"
+              className="pointer-events-none absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2"
+            />
+          </div>
+
+          {/*
+            Mobile layer sandwich:
+            dark blue (#183fad) < bag canvas (z-20) < this light blue card (z-30)
+            so the bag sits above dark blue and tucks behind light blue (no button/text clash).
+          */}
+          <div className="mt-3 sm:mt-5 pt-4 bg-[#4565bc] rounded-4xl overflow-hidden relative z-[30] sm:z-auto isolate">
+            <div className="flex flex-col sm:flex-row sm:items-stretch justify-between sm:bg-[#4565bc] rounded-b-4xl relative z-auto sm:z-10 px-3 sm:px-6 pb-6">
+              {/* Mobile: 98% card hidden; copy stays on the light-blue layer above the bag */}
+              <div className="flex flex-col justify-between mt-0 min-w-0 sm:max-w-xs">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeBagSkin.id}
+                    initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+                    transition={{ duration: 0.28, ease: "easeOut" }}
+                  >
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-white/70 mb-1">
+                      {activeBagSkin.category}
+                    </p>
+                    <h2 className="text-[#F1BF0A] text-3xl sm:text-4xl font-anton tracking-wide leading-tight">
+                      {activeBagSkin.shortName}
+                    </h2>
+                    <p className="mt-2 mb-3 sm:mb-0 text-sm sm:text-base leading-relaxed text-white/90 line-clamp-3">
+                      {activeBagSkin.blurb}
+                    </p>
+                    <p className="mt-2 text-sm font-semibold text-white">
+                      ₹{activeBagSkin.price}
+                      <span className="ml-2 text-white/50 line-through font-normal">
+                        ₹{activeBagSkin.originalPrice}
+                      </span>
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
               </div>
-              {/* Rating Box */}
-              <div className="bg-[#abb9de] rounded-2xl p-4 text-[#090909] sm:max-w-[185px]">
+              {/* Rating Box — desktop only; clashes with bag on mobile */}
+              <div className="hidden sm:block bg-[#abb9de] rounded-2xl p-4 text-[#090909] sm:max-w-[185px]">
                 <div className="flex items-center gap-4 sm:gap-0 sm:flex-col sm:items-start">
-                  <span className="text-4xl font-bold">98%</span>
+                  <span className="text-4xl font-bold">17+</span>
                   {/* Avatars */}
                   <div className="-space-x-3 my-4">
                     <img src="https://i.postimg.cc/y8g3KSxd/avatar-1.jpg" alt="" className="inline-block size-10 rounded-full outline -outline-offset-1 outline-black/5" />
@@ -134,38 +349,75 @@ export default function HomePage() {
                     <img src="https://i.postimg.cc/W1BF1bqQ/avatar-3.jpg" alt="" className="inline-block size-10 rounded-full outline -outline-offset-1 outline-black/5" />
                   </div>
                 </div>
-                <p className="text-sm">Client satisfaction index across high-load civil infrastructures.</p>
+                <p className="text-sm">Years of manufacturing excellence in construction chemicals.</p>
               </div>
             </div>
 
             {/* Bottom row navigation buttons inside header */}
-            <div className="flex items-stretch justify-between relative z-5 after:content-[''] after:absolute after:-top-1/2 after:left-0 after:h-20 after:w-24 after:bg-[#183fad] after:-z-5 before:content-[''] before:absolute before:-top-1/2 before:right-0 before:h-20 before:w-24 before:bg-[#183fad] before:-z-5 after:hidden sm:after:block before:hidden sm:before:block">
+            <div className="flex items-center sm:items-stretch justify-between gap-3 sm:gap-0 relative z-auto sm:z-[5] px-3 pb-3 pt-1 sm:p-0 after:content-[''] after:absolute after:-top-1/2 after:left-0 after:h-20 after:w-24 after:bg-[#183fad] after:-z-5 before:content-[''] before:absolute before:-top-1/2 before:right-0 before:h-20 before:w-24 before:bg-[#183fad] before:-z-5 after:hidden sm:after:block before:hidden sm:before:block">
               {/* Shop now button */}
-              <div className="sm:bg-[#183fad] pb-3 pl-3 sm:p-6 rounded-tr-4xl rounded-bl-4xl relative after:content-[''] after:absolute after:bottom-0 after:-right-1/2 after:h-1/2 after:w-full after:bg-[#183fad] after:-z-5 after:hidden sm:after:block">
+              <div className="sm:bg-[#183fad] pb-0 pl-0 sm:pb-3 sm:pl-3 sm:p-6 rounded-none sm:rounded-tr-4xl sm:rounded-bl-4xl relative after:content-[''] after:absolute after:bottom-0 after:-right-1/2 after:h-1/2 after:w-full after:bg-[#183fad] after:-z-5 after:hidden sm:after:block">
                 <Link to="/products" className="flex items-center gap-2 bg-[#F1BF0A] rounded-full py-1.5 pl-1.5 pr-4 text-[#090909] whitespace-nowrap relative after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-1.5 after:rounded-full after:bg-white after:h-9 after:w-9 hover:after:w-full after:transition-[width] after:duration-1600 after:ease-[linear(0,0.029_0.8%,0.13_1.8%,0.908_7.2%,1.051_9.1%,1.112_11.2%,1.116_12.2%,1.106_13.4%,1.007_19.5%,0.987_23.1%,1.001_35%,1)] overflow-hidden hover:after:h-full hover:after:left-0 font-medium">
                   <div className="rounded-full p-1.5 relative z-10">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 8.25 21 12m0 0-3.75 3.75M21 12H3" />
                     </svg>
                   </div>
-                  <span className="relative z-10">Shop Now</span>
+                  <span className="relative z-10">View Catalogue</span>
                 </Link>
               </div>
 
               <div className="hidden sm:block bg-[#4565bc] flex-1 rounded-b-4xl relative z-10"></div>
 
-              {/* Nav Arrows */}
-              <div className="hidden sm:flex items-center gap-3 bg-[#183fad] p-6 rounded-tl-4xl rounded-br-4xl relative after:content-[''] after:absolute after:bottom-0 after:-left-1/2 after:h-1/2 after:w-full after:bg-[#183fad] after:-z-5">
-                <button type="button" className="flex items-center bg-[#F1BF0A] rounded-full p-1.5 text-[#090909] whitespace-nowrap relative after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-1.5 after:rounded-full after:bg-white after:h-9 after:w-9 after:transition-[width,left] after:duration-2000 after:ease-[linear(0,0.014_0.4%,0.054_0.8%,0.228_1.7%,1.141_4.6%,1.402_5.6%,1.565_6.6%,1.599_7%,1.617_7.5%,1.611_7.9%,1.58_8.4%,1.47_9.3%,0.924_12.1%,0.747_13.2%,0.655_14.1%,0.633_14.5%,0.62_15%,0.622_15.4%,0.639_15.9%,0.705_16.8%,1.052_19.7%,1.159_20.8%,1.214_21.7%,1.235_22.6%,1.221_23.5%,1.18_24.4%,0.972_27.2%,0.905_28.3%,0.869_29.2%,0.855_30.1%,0.862_31%,0.887_31.9%,1.06_35.9%,1.081_36.8%,1.089_37.7%,1.084_38.6%,1.069_39.5%,0.964_43.4%,0.945_45.2%,0.954_46.8%,1.019_50.7%,1.034_52.7%,1.029_54.3%,0.989_58.2%,0.979_60.3%,1.013_67.8%,0.992_75.3%,1.005_82.7%,0.997_90.4%,1)] overflow-hidden hover:after:size-full hover:after:left-0 cursor-pointer">
+              {/* Bag skin carousel arrows */}
+              <div
+                className="flex items-center gap-2 sm:gap-3 bg-transparent sm:bg-[#183fad] p-0 sm:p-6 rounded-none sm:rounded-tl-4xl sm:rounded-br-4xl relative after:content-[''] after:absolute after:bottom-0 after:-left-1/2 after:h-1/2 after:w-full after:bg-[#183fad] after:-z-5 after:hidden sm:after:block"
+                onMouseEnter={() => { pauseAutoRef.current = true; }}
+                onMouseLeave={() => { pauseAutoRef.current = false; }}
+                onFocusCapture={() => { pauseAutoRef.current = true; }}
+                onBlurCapture={() => { pauseAutoRef.current = false; }}
+              >
+                <div className="hidden sm:flex flex-col items-end mr-1 min-w-0 max-w-[10rem]">
+                  <span className="text-[10px] uppercase tracking-wider text-white/60">Product</span>
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={activeBagSkin.id}
+                      initial={reduceMotion ? false : { opacity: 0, x: 6 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, x: -6 }}
+                      transition={{ duration: 0.22 }}
+                      className="text-sm font-medium text-[#F1BF0A] truncate w-full text-right"
+                      title={activeBagSkin.name}
+                    >
+                      {activeBagSkin.shortName}
+                    </motion.span>
+                  </AnimatePresence>
+                  <span className="text-[11px] text-white/70 mt-0.5">
+                    {bagSkinIndex + 1} / {bagSkins.length}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Previous bag skin"
+                  disabled={swapBusy}
+                  onClick={() => cycleBagSkin(-1)}
+                  className="flex items-center bg-[#F1BF0A] rounded-full p-1.5 text-[#090909] whitespace-nowrap relative after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-1.5 after:rounded-full after:bg-white after:h-9 after:w-9 after:transition-[width,left] after:duration-2000 after:ease-[linear(0,0.014_0.4%,0.054_0.8%,0.228_1.7%,1.141_4.6%,1.402_5.6%,1.565_6.6%,1.599_7%,1.617_7.5%,1.611_7.9%,1.58_8.4%,1.47_9.3%,0.924_12.1%,0.747_13.2%,0.655_14.1%,0.633_14.5%,0.62_15%,0.622_15.4%,0.639_15.9%,0.705_16.8%,1.052_19.7%,1.159_20.8%,1.214_21.7%,1.235_22.6%,1.221_23.5%,1.18_24.4%,0.972_27.2%,0.905_28.3%,0.869_29.2%,0.855_30.1%,0.862_31%,0.887_31.9%,1.06_35.9%,1.081_36.8%,1.089_37.7%,1.084_38.6%,1.069_39.5%,0.964_43.4%,0.945_45.2%,0.954_46.8%,1.019_50.7%,1.034_52.7%,1.029_54.3%,0.989_58.2%,0.979_60.3%,1.013_67.8%,0.992_75.3%,1.005_82.7%,0.997_90.4%,1)] overflow-hidden hover:after:size-full hover:after:left-0 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                >
                   <span className="rounded-full p-1.5 relative z-10">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 15.75 3 12m0 0 3.75-3.75M3 12h18" />
                     </svg>
                   </span>
                 </button>
-                <button type="button" className="flex items-center bg-[#F1BF0A] rounded-full p-1.5 text-[#090909] whitespace-nowrap relative after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-1.5 after:rounded-full after:bg-white after:h-9 after:w-9 after:transition-[width,left] after:duration-2000 after:ease-[linear(0,0.014_0.4%,0.054_0.8%,0.228_1.7%,1.141_4.6%,1.402_5.6%,1.565_6.6%,1.599_7%,1.617_7.5%,1.611_7.9%,1.58_8.4%,1.47_9.3%,0.924_12.1%,0.747_13.2%,0.655_14.1%,0.633_14.5%,0.62_15%,0.622_15.4%,0.639_15.9%,0.705_16.8%,1.052_19.7%,1.159_20.8%,1.214_21.7%,1.235_22.6%,1.221_23.5%,1.18_24.4%,0.972_27.2%,0.905_28.3%,0.869_29.2%,0.855_30.1%,0.862_31%,0.887_31.9%,1.06_35.9%,1.081_36.8%,1.089_37.7%,1.084_38.6%,1.069_39.5%,0.964_43.4%,0.945_45.2%,0.954_46.8%,1.019_50.7%,1.034_52.7%,1.029_54.3%,0.989_58.2%,0.979_60.3%,1.013_67.8%,0.992_75.3%,1.005_82.7%,0.997_90.4%,1)] overflow-hidden hover:after:size-full hover:after:left-0 cursor-pointer">
+                <button
+                  type="button"
+                  aria-label="Next bag skin"
+                  disabled={swapBusy}
+                  onClick={() => cycleBagSkin(1)}
+                  className="flex items-center bg-[#F1BF0A] rounded-full p-1.5 text-[#090909] whitespace-nowrap relative after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-1.5 after:rounded-full after:bg-white after:h-9 after:w-9 after:transition-[width,left] after:duration-2000 after:ease-[linear(0,0.014_0.4%,0.054_0.8%,0.228_1.7%,1.141_4.6%,1.402_5.6%,1.565_6.6%,1.599_7%,1.617_7.5%,1.611_7.9%,1.58_8.4%,1.47_9.3%,0.924_12.1%,0.747_13.2%,0.655_14.1%,0.633_14.5%,0.62_15%,0.622_15.4%,0.639_15.9%,0.705_16.8%,1.052_19.7%,1.159_20.8%,1.214_21.7%,1.235_22.6%,1.221_23.5%,1.18_24.4%,0.972_27.2%,0.905_28.3%,0.869_29.2%,0.855_30.1%,0.862_31%,0.887_31.9%,1.06_35.9%,1.081_36.8%,1.089_37.7%,1.084_38.6%,1.069_39.5%,0.964_43.4%,0.945_45.2%,0.954_46.8%,1.019_50.7%,1.034_52.7%,1.029_54.3%,0.989_58.2%,0.979_60.3%,1.013_67.8%,0.992_75.3%,1.005_82.7%,0.997_90.4%,1)] overflow-hidden hover:after:size-full hover:after:left-0 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                >
                   <span className="rounded-full p-1.5 relative z-10">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 8.25 21 12m0 0-3.75 3.75M21 12H3" />
                     </svg>
                   </span>
@@ -189,9 +441,9 @@ export default function HomePage() {
           ---------------------------------------------------- */}
       <main id="collection" ref={productsRef} className="mt-20 overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-end gap-4 md:gap-10">
-          <h1 className="font-anton text-5xl/14 md:text-6xl/18 flex-1 text-[#090909]">EXPLORE THE <br className="hidden md:inline" />COLLECTION</h1>
+          <h1 className="font-anton text-5xl/14 md:text-6xl/18 flex-1 text-[#090909]">EXPLORE THE <br className="hidden md:inline" />SKM RANGE</h1>
           <div className="flex-1 space-y-4 text-[#090909]/75">
-            <p>Advanced chemical admixtures and dry-mix co-polymers. Engineered to withstand sulfate and water weather matrices.</p>
+            <p>From ready-mix plasters and tile adhesives to grouts and waterproofing systems—SKM delivers consistency and value in every bag we produce.</p>
 
             <Link to="/products" className="inline-flex items-center gap-2 bg-[#F1BF0A] rounded-full py-1.25 pl-1.25 pr-3.5 text-[#090909] whitespace-nowrap relative after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-1.5 after:rounded-full after:bg-white after:h-9 after:w-9 hover:after:w-full after:transition-[width,color] after:duration-1600 after:ease-[linear(0,0.029_0.8%,0.13_1.8%,0.908_7.2%,1.051_9.1%,1.112_11.2%,1.116_12.2%,1.106_13.4%,1.007_19.5%,0.987_23.1%,1.001_35%,1)] overflow-hidden hover:after:h-full hover:after:left-0 border border-[#F1BF0A]">
               <div className="rounded-full p-1.5 relative z-10">
@@ -206,10 +458,13 @@ export default function HomePage() {
 
         {/* Product Cards Grid: Exact Mugsy template */}
         <ul id="product-list" role="list" className="grid grid-cols-1 gap-6 min-[480px]:grid-cols-2 md:grid-cols-3 md:auto-rows-fr mt-10">
-          {homeProducts.map((product) => (
+          {gridProducts.map((product) => {
+            const isBagLanding = product.id === bagLandingProductId;
+            return (
             <li
-              key={product.id}
-              className={`col-span-1 flex flex-col rounded-3xl overflow-hidden bg-[#e9ecf6] product-card ${product.name === "ThermaScreed Additive"
+              key={isBagLanding ? `landing-${product.id}` : product.id}
+              ref={isBagLanding ? thermaCardRef : undefined}
+              className={`col-span-1 flex flex-col rounded-3xl overflow-hidden bg-[#e9ecf6] product-card ${isBagLanding
                 ? "md:col-start-2 md:row-start-1 md:row-span-2"
                 : ""
                 }`}
@@ -218,8 +473,8 @@ export default function HomePage() {
                 {/* Header pricing block */}
                 <div className="flex">
                   <div className="pl-3 flex-1 bg-[#e9ecf6] flex gap-2 items-center rounded-tr-2xl relative after:content-[''] after:absolute after:top-0 after:right-0 after:h-1/2 after:w-1/2 after:bg-white after:-z-5">
-                    <span className="line-through text-[#b7bac5]">${product.originalPrice}</span>
-                    <span className="font-semibold text-[#090909]">${product.price} / kg</span>
+                    <span className="line-through text-[#b7bac5]">₹{product.originalPrice}</span>
+                    <span className="font-semibold text-[#090909]">₹{product.price}</span>
                   </div>
 
                   {/* Action buttons wired to cart & wishlist contexts */}
@@ -233,25 +488,49 @@ export default function HomePage() {
                 <h3 className="pl-3 text-sm py-2 truncate bg-[#e9ecf6] rounded-tr-3xl text-[#090909] font-semibold">{product.name}</h3>
               </div>
 
-              {/* Product image */}
-              <div className={`flex flex-1 flex-col px-2 pb-2 bg-[#e9ecf6] ${product.name === "ThermaScreed Additive" ? "gap-2" : ""}`}>
-                {product.name === "ThermaScreed Additive" ? (
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    className="select-none pointer-events-none w-full flex-1 min-h-[32rem] rounded-2xl object-cover object-center bg-[#dfe4f1]"
-                  />
+              {/* Product image — landing slot shows only the 3D bag (no 2D packshot clash) */}
+              <div className={`flex flex-1 flex-col px-2 pb-2 bg-[#e9ecf6] ${isBagLanding ? "gap-2" : ""}`}>
+                {isBagLanding ? (
+                  <div className="relative w-full flex-1 min-h-[18rem] sm:min-h-[24rem] md:min-h-[32rem] rounded-2xl overflow-hidden bg-[#dfe4f1]">
+                    {/* Mobile only: show product image (3D bag landing is desktop) */}
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      className="select-none pointer-events-none absolute inset-0 h-full w-full object-contain object-center md:hidden"
+                    />
+                    {/* Desktop: soft stage for the live 3D bag */}
+                    <div
+                      className="absolute inset-0 hidden md:block"
+                      style={{
+                        background:
+                          "radial-gradient(ellipse at center, #eef1f8 0%, #d5dced 55%, #c8d0e4 100%)",
+                      }}
+                    />
+                    <div
+                      ref={thermaSlotRef}
+                      aria-hidden="true"
+                      data-bag-target="therma"
+                      className="pointer-events-none absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2"
+                    />
+                    <div
+                      aria-hidden="true"
+                      data-bag-size="therma"
+                      className="pointer-events-none absolute left-[16%] top-[14%] h-[72%] w-[68%]"
+                    />
+                  </div>
                 ) : (
                   <img
                     src={product.image}
                     alt={product.name}
-                    className="select-none pointer-events-none w-full shrink-0 rounded-2xl object-cover bg-[#dfe4f1] h-80"
+                    loading="lazy"
+                    className="select-none pointer-events-none w-full shrink-0 rounded-2xl object-contain bg-[#dfe4f1] h-64 sm:h-80"
                   />
                 )}
-                <p className="text-[11px] text-[#090909]/60 px-1 pt-2 leading-tight">{product.desc}</p>
+                <p className="text-xs text-[#090909]/60 px-1 pt-2 leading-tight line-clamp-3">{product.desc}</p>
               </div>
             </li>
-          ))}
+            );
+          })}
 
           <li
             aria-hidden="true"
@@ -307,13 +586,12 @@ export default function HomePage() {
               </svg>
             </a>
           </div>
-          <p className="mt-4 sm:mt-8 text-sm/6 text-white/50 text-center md:text-left md:order-1 md:mt-0">© 2026 UNICHEM Industries Inc. All rights reserved.</p>
+          <p className="mt-4 sm:mt-8 text-sm/6 text-white/50 text-center md:text-left md:order-1 md:mt-0">© 2026 Unichem Industries Pvt. Ltd. · SKM — Strong Bonds, Stronger Trust.</p>
         </div>
       </footer>
-      {/* Chatbot floating button and UI */}
-      <Chatbot />
+      {/* WhatsApp DM — Chatbot.tsx retained for future use */}
+      <WhatsAppFloatingButton />
       <CartDrawer isOpen={cartOpen} onClose={() => setCartOpen(false)} />
-      <CartFloatingButton onOpen={() => setCartOpen(true)} className="!right-20" />
     </div>
   );
 }

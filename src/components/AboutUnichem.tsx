@@ -1,20 +1,21 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
+import { Link } from "react-router-dom";
 import type { Group } from "three";
 import stage from "../assets/stage.png";
 
 interface AboutProps {
     sectionRef: RefObject<HTMLElement | null>;
     bagRef: RefObject<Group | null>;
-    /** Ref to the stage image – target for the Hero → About transition */
-    stageRef: RefObject<HTMLImageElement | null>;
+    /** Ref to the podium landing marker – target for the Hero → About transition */
+    stageRef: RefObject<HTMLDivElement | null>;
 }
 
 const stats = [
-    { value: "15+", label: "Years Experience" },
-    { value: "50+", label: "Premium Products" },
-    { value: "1000+", label: "Projects Completed" },
-    { value: "500+", label: "Happy Clients" },
+    { value: "17+", label: "Years Experience" },
+    { value: "15", label: "SKM Products" },
+    { value: "SKM", label: "Flagship Brand" },
+    { value: "Chennai", label: "Based Manufacturer" },
 ];
 
 const curveFill =
@@ -41,7 +42,7 @@ export default function AboutUnichem({ sectionRef, bagRef, stageRef }: AboutProp
 
     return (
         <section id="about" ref={sectionRef} className="relative w-full bg-white py-18 sm:py-24">
-            <div className="mx-auto max-w-[92rem] px-1.5 md:px-0">
+            <div className="mx-auto max-w-[92rem] px-1.5 md:px-0 overflow-x-hidden">
                 <div
                     data-reveal
                     className="about-reveal relative isolate overflow-hidden rounded-[36px] text-white shadow-[0_40px_120px_rgba(24,63,173,0.35)] ring-1 ring-white/10"
@@ -76,42 +77,57 @@ export default function AboutUnichem({ sectionRef, bagRef, stageRef }: AboutProp
                             </div>
 
                             <div className="max-w-2xl space-y-5">
-                                <h2 className="font-anton text-[clamp(2.9rem,6vw,5.8rem)] leading-[0.92] tracking-[0.01em] text-white">
-                                    Built on Science.
+                                <h2 className="font-anton text-[clamp(2.9rem,6vw,5.8rem)] leading-[1.08] tracking-[0.01em] text-white">
+                                    Strong Bonds.
                                     <br />
-                                    Driven by <span className="text-[#F1BF0A]">Performance.</span>
+                                    Stronger <span className="text-[#F1BF0A]">Trust.</span>
                                 </h2>
 
                                 <p className="max-w-xl text-base leading-7 text-white/82 sm:text-lg sm:leading-8">
-                                    High-trust construction chemicals for waterproofing, concrete strength, and long service life.
+                                    Unichem Industries Pvt. Ltd., with over 17 years of excellence, is a trusted manufacturer of construction chemicals under its flagship brand SKM—delivering advanced, cost-effective, and reliable building material solutions for modern construction.
                                 </p>
                             </div>
 
                             <div className="flex flex-wrap items-center gap-4 pt-1">
-                                <a
-                                    href="#collection"
-                                    className="relative inline-flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-[#F1BF0A] py-1.5 pl-1.5 pr-4 font-medium text-[#090909] after:content-[''] after:absolute after:left-1.5 after:top-1/2 after:h-9 after:w-9 after:-translate-y-1/2 after:rounded-full after:bg-white after:transition-[width,left] after:duration-1600 hover:after:left-0 hover:after:h-full hover:after:w-full"
+                                <Link
+                                    to="/products"
+                                    className="flex items-center gap-2 bg-[#F1BF0A] rounded-full py-1.5 pl-1.5 pr-4 text-[#090909] whitespace-nowrap relative after:content-[''] after:absolute after:top-1/2 after:-translate-y-1/2 after:left-1.5 after:rounded-full after:bg-white after:h-9 after:w-9 hover:after:w-full after:transition-[width] after:duration-1600 after:ease-[linear(0,0.029_0.8%,0.13_1.8%,0.908_7.2%,1.051_9.1%,1.112_11.2%,1.116_12.2%,1.106_13.4%,1.007_19.5%,0.987_23.1%,1.001_35%,1)] overflow-hidden hover:after:h-full hover:after:left-0 font-medium"
                                 >
-                                    <span className="relative z-10 rounded-full p-1.5">
+                                    <div className="rounded-full p-1.5 relative z-10">
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M17.25 8.25 21 12m0 0-3.75 3.75M21 12H3" />
                                         </svg>
-                                    </span>
-                                    <span className="relative z-10">Explore</span>
-                                </a>
-                                <p className="text-sm text-white/62">Industrial performance with a refined architectural finish.</p>
+                                    </div>
+                                    <span className="relative z-10">Explore SKM</span>
+                                </Link>
+                                <p className="text-sm text-white/62">Ready-mix plasters, tile adhesives, grouts & waterproofing systems.</p>
                             </div>
                         </div>
 
 
 
-                        <div className="relative z-10 flex min-h-[24rem] items-center justify-center">
-                            <img
-                                src={stage}
-                                alt="Product Stage"
-                                className="absolute bottom-[-10px] right-[40px] w-[900px]"
-                                ref={stageRef}
-                            />
+                        <div className="relative z-10 flex min-h-[24rem] items-center justify-center overflow-visible">
+                            {/* Sized so the full white podium stays on-screen (900px was clipping right) */}
+                            <div className="absolute bottom-[-8px] right-2 sm:right-6 w-[min(520px,92%)] md:w-[560px]">
+                                <img
+                                    src={stage}
+                                    alt="Product Stage"
+                                    className="w-full h-auto select-none pointer-events-none"
+                                />
+                                {/* Landing target — top surface of the white disc */}
+                                <div
+                                    ref={stageRef}
+                                    aria-hidden="true"
+                                    data-bag-target="podium"
+                                    className="pointer-events-none absolute left-[48%] bottom-[38%] h-4 w-4 -translate-x-1/2"
+                                />
+                                {/* Width reference so bag matches disc scale */}
+                                <div
+                                    aria-hidden="true"
+                                    data-bag-size="podium"
+                                    className="pointer-events-none absolute left-[32%] bottom-[18%] h-[48%] w-[36%]"
+                                />
+                            </div>
                         </div>
                     </div>
 

@@ -35,7 +35,7 @@ export default function CartButton({ productId, onCartOpen }: Props) {
       whileHover={{ scale: 1.05 }}
       onClick={handleClick}
       aria-label={isInCart(productId) ? "Increase quantity" : "Add to cart"}
-      className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#F1BF0A] bg-white transition-colors duration-300 hover:bg-[#F1BF0A] group"
+      className="relative flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded-full border-2 border-[#F1BF0A] bg-white transition-colors duration-300 hover:bg-[#F1BF0A] group"
     >
       <motion.span
         className="relative z-10"

@@ -17,7 +17,11 @@ export default function CartFloatingButton({ onOpen, className = "" }: Props) {
         onOpen?.();
         window.dispatchEvent(new CustomEvent("open-cart"));
       }}
-      className={`fixed bottom-6 right-6 z-50 h-14 w-14 rounded-full bg-[#183fad] text-white shadow-lg flex items-center justify-center hover:bg-[#F1BF0A] transition-colors duration-300 ${className}`}
+      className={`fixed z-50 h-14 w-14 rounded-full bg-[#183fad] text-white shadow-lg flex items-center justify-center hover:bg-[#F1BF0A] transition-colors duration-300 ${className}`}
+      style={{
+        bottom: "max(1.5rem, env(safe-area-inset-bottom))",
+        right: "max(1.5rem, env(safe-area-inset-right))",
+      }}
       aria-label="Open cart"
     >
       <ShoppingBag className="h-6 w-6" />

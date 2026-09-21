@@ -23,7 +23,7 @@ export default function WishlistButton({ productId }: Props) {
         showToast(active ? "Removed from wishlist" : "Added to wishlist!", "success");
       }}
       aria-label={active ? "Remove from wishlist" : "Add to wishlist"}
-      className={`relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#F1BF0A] transition-colors duration-300 ${
+      className={`relative flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded-full border-2 border-[#F1BF0A] transition-colors duration-300 ${
         active ? "bg-[#F1BF0A]" : "bg-white hover:bg-[#F1BF0A]"
       }`}
     >

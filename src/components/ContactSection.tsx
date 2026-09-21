@@ -2,6 +2,7 @@ import { useRef, useLayoutEffect } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Phone, Mail, MapPin, Clock, Headphones, ArrowRight } from "lucide-react";
+import { buildWhatsAppUrl } from "../utils/whatsapp";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,30 +16,30 @@ const contactCards = [
   {
     id: "call",
     label: "CALL US",
-    value: "+91 88 7012 5081",
-    description: "Mon - Sat : 9:00 AM – 6:00 PM",
+    value: "+91 95000 84440",
+    description: "Product enquiries & technical support",
     icon: <Phone className="w-6 h-6 text-[#183FAD]" strokeWidth={2.5} />,
-    href: "tel:+918870125081",
+    href: "tel:+919500084440",
   },
   {
     id: "whatsapp",
     label: "WHATSAPP US",
     value: "Chat on WhatsApp",
-    description: "We typically reply within minutes",
+    description: "Quick replies for project requirements",
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-[#25D366]">
         <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421-7.859A8.002 8.002 0 0 0 4.015 16.4c.002.078.003.156.007.233L2 22l5.535-1.98A8.002 8.002 0 0 0 20.43 6.43c-2.067-2.067-4.8-3.207-7.717-3.207-.254 0-.509.011-.762.033l-.035.003c-.2.018-.398.044-.596.077l-.043.008-.054.011z" />
       </svg>
     ),
-    href: "https://wa.me/918870125081",
+    href: buildWhatsAppUrl(),
   },
   {
     id: "email",
     label: "EMAIL US",
-    value: "info@unichemindia.com",
-    description: "We'll get back to you as soon as possible",
+    value: "sales@unichemchennai.com",
+    description: "Sales, dealership & partnership enquiries",
     icon: <Mail className="w-6 h-6 text-[#183FAD]" strokeWidth={2.5} />,
-    href: "mailto:info@unichemindia.com",
+    href: "mailto:sales@unichemchennai.com",
   },
 ];
 
@@ -47,7 +48,12 @@ const infoCards = [
     id: "location",
     title: "OUR LOCATION",
     icon: <MapPin className="w-6 h-6 text-[#183FAD]" strokeWidth={2.5} />,
-    lines: ["No. 20, Pillaiyar Koil St,", "Vijaya Nagar, Padi,", "Chennai, Tamil Nadu", "600050"],
+    lines: [
+      "485/2A & 2B, Nandambakkam Village,",
+      "Nandambakkam, Kuntrathur,",
+      "Chennai - 600069,",
+      "Tamil Nadu, India",
+    ],
   },
   {
     id: "hours",
@@ -59,13 +65,13 @@ const infoCards = [
     id: "email-address",
     title: "EMAIL ADDRESS",
     icon: <Mail className="w-6 h-6 text-[#183FAD]" strokeWidth={2.5} />,
-    lines: ["info@unichemindia.com"],
+    lines: ["sales@unichemchennai.com", "www.unichemchennai.com"],
   },
   {
     id: "support",
     title: "CUSTOMER SUPPORT",
     icon: <Headphones className="w-6 h-6 text-[#183FAD]" strokeWidth={2.5} />,
-    lines: ["We're always here", "to help you."],
+    lines: ["Technical guidance,", "dealership & project support."],
   },
 ];
 
@@ -118,10 +124,14 @@ export default function ContactSection() {
   }, []);
 
   return (
-    <section id="contact" ref={sectionRef} className="max-w-[92rem] mx-auto px-4 sm:px-6 lg:px-8 xl:px-0 mt-20 mb-0">
+    <section
+      id="contact"
+      ref={sectionRef}
+      className="max-w-[92rem] mx-auto px-0 sm:px-6 lg:px-8 xl:px-0 mt-8 sm:mt-20 mb-16 sm:mb-20"
+    >
       <div
         ref={cardRef}
-        className="relative overflow-hidden rounded-[32px] shadow-[0_24px_80px_-12px_rgba(24,63,173,0.45)]"
+        className="relative overflow-hidden rounded-[28px] sm:rounded-[32px] shadow-[0_24px_80px_-12px_rgba(24,63,173,0.45)]"
         style={{ background: "linear-gradient(135deg, #0e2a7a 0%, #183FAD 35%, #2D57D8 100%)" }}
       >
         {/* Background layers */}
@@ -175,7 +185,7 @@ export default function ContactSection() {
 
               <div className="relative mb-6 contact-section-card">
                 <h2 className="text-4xl sm:text-5xl lg:text-[52px] xl:text-[56px] font-black text-white leading-[1.05] tracking-tight font-[Inter] antialiased">
-                  Let's Build<br />Something<br /><span className="text-[#FFC107]">Great</span><br />Together.
+                  Let's Build<br />With<br /><span className="text-[#FFC107]">Trust</span><br />& Quality.
                 </h2>
                 <svg viewBox="0 0 80 60" fill="none" className="absolute -right-2 sm:right-0 lg:-right-6 bottom-4 sm:bottom-6 w-16 h-12 sm:w-20 sm:h-14">
                   <path d="M 10 50 C 20 40 35 38 45 42 C 50 44 52 48 50 52 C 48 56 42 58 36 55" stroke="#FFC107" strokeWidth="2.5" strokeLinecap="round" fill="none" />
@@ -184,7 +194,7 @@ export default function ContactSection() {
               </div>
 
               <p className="text-sm sm:text-base text-white/80 leading-relaxed max-w-[340px] mb-10 contact-section-card">
-                Have questions about our products or need technical assistance? Our experts are here to help.
+                For product enquiries, technical assistance, or partnership opportunities—our team is ready to support architects, engineers, contractors, and dealers.
               </p>
 
               <div
@@ -205,7 +215,7 @@ export default function ContactSection() {
                     <div className="flex-shrink-0 w-14 h-14 rounded-2xl bg-white flex items-center justify-center shadow-md">{card.icon}</div>
                     <div className="flex-1 min-w-0">
                       <span className="block text-[10px] sm:text-[11px] font-bold tracking-[0.18em] text-[#FFC107] uppercase mb-1">{card.label}</span>
-                      <span className="block text-white font-bold text-base sm:text-lg truncate">{card.value}</span>
+                      <span className="block text-white font-bold text-base sm:text-lg break-words [overflow-wrap:anywhere]">{card.value}</span>
                       <span className="block text-white/70 text-xs sm:text-sm mt-0.5">{card.description}</span>
                     </div>
                     <div className="flex-shrink-0 w-10 h-10 rounded-full bg-[#FFC107] flex items-center justify-center text-[#090909] shadow-md transition-transform duration-300 group-hover/contact:translate-x-1">
@@ -220,13 +230,13 @@ export default function ContactSection() {
             <div className="w-full lg:w-[60%] flex flex-col gap-6">
               <div className="contact-map-wrapper relative rounded-[24px] overflow-hidden bg-white shadow-[0_16px_48px_-12px_rgba(0,0,0,0.25)] h-[380px] sm:h-[440px] lg:h-[480px]">
                 <iframe
-                  title="Unichem India location map"
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3886.4291913319314!2d80.19362897484095!3d13.073275487237512!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a52647d0b213a35%3A0xd5342cad01ceda55!2sPillaiyar%20Koil%20St%2C%20Vijaya%20Nagar%2C%20Padi%2C%20Chennai%2C%20Tamil%20Nadu%20600050!5e0!3m2!1sen!2sin!4v1747315318944!5m2!1sen!2sin"
+                  title="Unichem Industries Pvt. Ltd. location map"
+                  src="https://maps.google.com/maps?q=485%2F2A%20Nandambakkam%20Village%20Kuntrathur%20Chennai%20600069&z=15&output=embed"
                   className="absolute inset-0 w-full h-full border-0"
                   loading="lazy"
                   allowFullScreen
                   referrerPolicy="no-referrer-when-downgrade"
-                  aria-label="Google Maps showing Unichem India location"
+                  aria-label="Google Maps showing Unichem Industries Nandambakkam location"
                 />
 
                 <div className="absolute top-4 left-4 sm:top-6 sm:left-6 bg-white rounded-2xl p-4 shadow-[0_8px_30px_rgba(0,0,0,0.15)] max-w-[260px] z-20">
@@ -235,9 +245,9 @@ export default function ContactSection() {
                       <MapPin className="w-5 h-5 text-[#183FAD]" strokeWidth={2.5} />
                     </div>
                     <div>
-                      <h3 className="text-[#183FAD] font-bold text-sm sm:text-base leading-tight">Unichem India</h3>
-                      <p className="text-[#090909]/80 text-xs sm:text-sm leading-snug mt-1">No. 20, Pillaiyar Koil St,<br />Vijaya Nagar, Padi,<br />Chennai, Tamil Nadu 600050</p>
-                      <a href="https://maps.app.goo.gl/xrSdVdxmAcW6ypsF7" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#183FAD] text-xs sm:text-sm font-medium mt-2 hover:text-[#2D57D8] transition-colors">
+                      <h3 className="text-[#183FAD] font-bold text-sm sm:text-base leading-tight">Unichem Industries Pvt. Ltd.</h3>
+                      <p className="text-[#090909]/80 text-xs sm:text-sm leading-snug mt-1">485/2A & 2B, Nandambakkam Village,<br />Kuntrathur, Chennai - 600069<br />Tamil Nadu, India</p>
+                      <a href="https://www.google.com/maps/search/?api=1&query=485%2F2A+Nandambakkam+Village+Kuntrathur+Chennai+600069" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#183FAD] text-xs sm:text-sm font-medium mt-2 hover:text-[#2D57D8] transition-colors">
                         View larger map <ArrowRight className="w-3 h-3" />
                       </a>
                     </div>
@@ -247,10 +257,19 @@ export default function ContactSection() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {infoCards.map((card) => (
-                  <div key={card.id} className="contact-info-card flex flex-col items-start rounded-[20px] bg-[#2D57D8]/30 border border-white/15 backdrop-blur-md p-5 transition-all duration-300 hover:-translate-y-1 hover:bg-[#2D57D8]/45">
-                    <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-md mb-4">{card.icon}</div>
+                  <div key={card.id} className="contact-info-card flex flex-col items-start min-w-0 rounded-[20px] bg-[#2D57D8]/30 border border-white/15 backdrop-blur-md p-5 transition-all duration-300 hover:-translate-y-1 hover:bg-[#2D57D8]/45">
+                    <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-md mb-4 shrink-0">{card.icon}</div>
                     <h3 className="text-[10px] sm:text-[11px] font-bold tracking-[0.16em] text-[#FFC107] uppercase mb-2">{card.title}</h3>
-                    <div className="text-white text-sm leading-relaxed mb-4">{card.lines.map((line, idx) => (<p key={idx}>{line}</p>))}</div>
+                    <div className="text-white text-sm leading-relaxed mb-4 w-full min-w-0 space-y-1">
+                      {card.lines.map((line, idx) => (
+                        <p
+                          key={idx}
+                          className="break-words [overflow-wrap:anywhere]"
+                        >
+                          {line}
+                        </p>
+                      ))}
+                    </div>
                     <div className="mt-auto w-8 h-[2px] rounded-full bg-[#FFC107]" />
                   </div>
                 ))}
@@ -296,32 +315,32 @@ export default function ContactSection() {
               <div className="flex items-start gap-5 lg:gap-6 flex-1 w-full lg:w-auto">
                 <div className="w-1 h-16 sm:h-[72px] rounded-full bg-[#FFC107] flex-shrink-0 mt-1" />
                 <div>
-                  <h3 className="text-xl sm:text-2xl lg:text-[26px] font-bold text-white leading-[1.2]">Have a Question or Need a Quote?</h3>
-                  <p className="text-white/70 text-sm sm:text-base mt-2 leading-relaxed max-w-[420px]">Our team is ready to assist you with the best chemical solutions tailored to your needs.</p>
+                  <h3 className="text-xl sm:text-2xl lg:text-[26px] font-bold text-white leading-[1.2]">Need SKM Product Guidance or a Quote?</h3>
+                  <p className="text-white/70 text-sm sm:text-base mt-2 leading-relaxed max-w-[420px]">Whether you need technical guidance, dealership information, or collaboration discussions—we are here to assist with professionalism and dedication.</p>
                 </div>
               </div>
 
               <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto shrink-0">
-                <a href="https://wa.me/918870125081" target="_blank" rel="noopener noreferrer" className="group/btn flex items-center justify-center gap-3 w-full sm:w-auto bg-[#FFC107] text-[#090909] rounded-full px-8 py-[18px] font-bold text-sm sm:text-[15px] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_8px_24px_rgba(255,193,7,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d2670]" aria-label="Chat with us on WhatsApp">
+                <a href={buildWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className="group/btn flex items-center justify-center gap-3 w-full sm:w-auto bg-[#FFC107] text-[#090909] rounded-full px-8 py-[18px] font-bold text-sm sm:text-[15px] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_8px_24px_rgba(255,193,7,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d2670]" aria-label="Chat with us on WhatsApp">
                   <span className="text-[#090909]">{whatsappIcon}</span>
                   <span>Chat on WhatsApp</span>
                   <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover/btn:translate-x-1" />
                 </a>
-                <a href="tel:+918870125081" className="group/btn flex items-center justify-center gap-3 w-full sm:w-auto bg-white text-[#183FAD] rounded-full px-8 py-[18px] font-bold text-sm sm:text-[15px] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_8px_24px_rgba(255,255,255,0.25)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC107] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d2670]" aria-label="Call us now">
+                <a href="tel:+919500084440" className="group/btn flex items-center justify-center gap-3 w-full sm:w-auto bg-white text-[#183FAD] rounded-full px-8 py-[18px] font-bold text-sm sm:text-[15px] transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_8px_24px_rgba(255,255,255,0.25)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC107] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d2670]" aria-label="Call us now">
                   <Phone className="w-5 h-5 text-[#183FAD]" strokeWidth={2.5} />
                   <div className="flex flex-col items-start leading-tight">
                     <span className="text-xs text-[#183FAD]/70 font-medium">Call Now</span>
-                    <span>+91 88 7012 5081</span>
+                    <span>+91 95000 84440</span>
                   </div>
                   <ArrowRight className="w-5 h-5 text-[#183FAD] transition-transform duration-300 group-hover/btn:translate-x-1" />
                 </a>
-                <a href="mailto:info@unichemindia.com" className="group/btn flex items-center justify-center gap-3 w-full sm:w-auto bg-[#2D57D8] text-white rounded-full px-8 py-[18px] font-bold text-sm sm:text-[15px] transition-all duration-300 hover:scale-[1.02] hover:bg-[#3a67e8] hover:shadow-[0_8px_24px_rgba(45,87,216,0.35)] border border-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC107] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d2670]" aria-label="Email us">
-                  <Mail className="w-5 h-5" strokeWidth={2.5} />
-                  <div className="flex flex-col items-start leading-tight">
+                <a href="mailto:sales@unichemchennai.com" className="group/btn flex items-center justify-center gap-3 w-full sm:w-auto bg-[#2D57D8] text-white rounded-full px-6 sm:px-8 py-[18px] font-bold text-sm sm:text-[15px] transition-all duration-300 hover:scale-[1.02] hover:bg-[#3a67e8] hover:shadow-[0_8px_24px_rgba(45,87,216,0.35)] border border-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC107] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d2670] min-w-0" aria-label="Email us">
+                  <Mail className="w-5 h-5 shrink-0" strokeWidth={2.5} />
+                  <div className="flex flex-col items-start leading-tight min-w-0">
                     <span className="text-xs text-white/70 font-medium">Email Us</span>
-                    <span>info@unichemindia.com</span>
+                    <span className="break-all [overflow-wrap:anywhere] text-left">sales@unichemchennai.com</span>
                   </div>
-                  <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover/btn:translate-x-1" />
+                  <ArrowRight className="w-5 h-5 shrink-0 transition-transform duration-300 group-hover/btn:translate-x-1" />
                 </a>
               </div>
             </div>

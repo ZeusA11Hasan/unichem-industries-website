@@ -10,6 +10,7 @@
 @layer base {
   html {
     background-color: #ffffff;
+    overflow-x: hidden;
   }
 
   body {
@@ -18,7 +19,17 @@
     font-weight: 400;
     color: #090909;
     padding: 0.875rem;
+    padding-left: max(0.875rem, env(safe-area-inset-left));
+    padding-right: max(0.875rem, env(safe-area-inset-right));
     background-color: #ffffff;
+    overflow-x: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-float,
+    .animate-float-delayed {
+      animation: none !important;
+    }
   }
 }
 

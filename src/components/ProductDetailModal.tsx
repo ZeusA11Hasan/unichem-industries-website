@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ShoppingCart, Heart, Minus, Plus, Star, Share2, Check } from "lucide-react";
+import { X, ShoppingCart, Heart, Minus, Plus, Share2, Check } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { products } from "../data/products";
@@ -16,7 +16,7 @@ export default function ProductDetailModal({ product, onClose }: Props) {
   const [zoom, setZoom] = useState(false);
   const [qty, setQty] = useState(1);
   const [copied, setCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState<"desc" | "specs" | "reviews">("desc");
+  const [activeTab, setActiveTab] = useState<"desc" | "specs">("desc");
 
   if (!product) return null;
 
@@ -61,14 +61,16 @@ export default function ProductDetailModal({ product, onClose }: Props) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 30 }}
             transition={{ type: "spring", damping: 28, stiffness: 300 }}
-            className="fixed inset-4 md:inset-6 lg:inset-10 z-[90] mx-auto max-w-6xl overflow-y-auto rounded-3xl bg-white shadow-2xl"
+            className="fixed inset-4 md:inset-6 lg:inset-10 z-[90] mx-auto max-w-6xl overflow-y-auto overscroll-contain rounded-3xl bg-white shadow-2xl"
+            data-lenis-prevent
             role="dialog"
             aria-modal="true"
             aria-label={product.name}
           >
             <button
+              type="button"
               onClick={onClose}
-              className="sticky top-4 float-right mr-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 backdrop-blur-sm shadow-md hover:bg-white transition-colors"
+              className="sticky top-4 float-right mr-4 z-20 flex h-11 w-11 min-h-11 min-w-11 items-center justify-center rounded-full bg-white/90 backdrop-blur-sm shadow-md hover:bg-white transition-colors"
               aria-label="Close"
             >
               <X className="h-5 w-5 text-[#090909]" />
@@ -77,9 +79,17 @@ export default function ProductDetailModal({ product, onClose }: Props) {
             <div className="grid lg:grid-cols-2 gap-0 clear-both">
               <div className="relative bg-[#EEF1FB] p-4 md:p-6 lg:p-8 rounded-tl-3xl lg:rounded-bl-3xl">
                 <div
-                  className="relative rounded-2xl overflow-hidden cursor-crosshair"
-                  onMouseEnter={() => setZoom(true)}
-                  onMouseLeave={() => setZoom(false)}
+                  className="relative rounded-2xl overflow-hidden cursor-zoom-in touch-manipulation select-none"
+                  onClick={() => setZoom((z) => !z)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setZoom((z) => !z);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={zoom ? "Zoom out image" : "Zoom in image"}
                 >
                   <img
                     src={gallery[selectedImage]}
@@ -116,22 +126,18 @@ export default function ProductDetailModal({ product, onClose }: Props) {
               </div>
 
               <div className="p-6 md:p-8 lg:p-10 flex flex-col">
-                <div className="flex items-center justify-between mb-3">
+                <div className="mb-3">
                   <span className="text-xs font-semibold text-[#183fad]/70 uppercase tracking-widest">
                     {product.category}
                   </span>
-                  <div className="flex items-center gap-1">
-                    <Star className="h-4 w-4 text-[#F1BF0A]" fill="#F1BF0A" />
-                    <span className="text-sm font-semibold text-gray-600">{product.rating}</span>
-                  </div>
                 </div>
                 <h2 className="text-2xl md:text-3xl font-bold text-[#090909] leading-tight mb-2">{product.name}</h2>
                 <div className="flex items-baseline gap-3 mb-4">
-                  <span className="text-3xl font-bold text-[#090909]">${product.price}</span>
-                  <span className="text-lg text-gray-400 line-through">${product.originalPrice}</span>
+                  <span className="text-3xl font-bold text-[#090909]">₹{product.price}</span>
+                  <span className="text-lg text-gray-400 line-through">₹{product.originalPrice}</span>
                   {product.originalPrice > product.price && (
                     <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full">
-                      Save ${product.originalPrice - product.price} (
+                      Save ₹{product.originalPrice - product.price} (
                       {Math.round((1 - product.price / product.originalPrice) * 100)}% off)
                     </span>
                   )}
@@ -156,7 +162,7 @@ export default function ProductDetailModal({ product, onClose }: Props) {
                 </div>
 
                 <div className="flex gap-4 border-b border-gray-100 mb-4">
-                  {(["desc", "specs", "reviews"] as const).map((tab) => (
+                  {(["desc", "specs"] as const).map((tab) => (
                     <button
                       key={tab}
                       type="button"
@@ -165,11 +171,7 @@ export default function ProductDetailModal({ product, onClose }: Props) {
                         activeTab === tab ? "text-[#183fad]" : "text-gray-400 hover:text-gray-600"
                       }`}
                     >
-                      {tab === "desc"
-                        ? "Description"
-                        : tab === "specs"
-                          ? "Specifications"
-                          : `Reviews (${product.reviews.length})`}
+                      {tab === "desc" ? "Description" : "Specifications"}
                       {activeTab === tab && (
                         <motion.div
                           layoutId="tab-indicator"
@@ -191,54 +193,59 @@ export default function ProductDetailModal({ product, onClose }: Props) {
                     </motion.p>
                   )}
                   {activeTab === "specs" && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
-                      {Object.entries(product.specifications).map(([key, val]) => (
-                        <div key={key} className="flex justify-between py-2 border-b border-gray-50 last:border-0">
-                          <span className="text-sm font-medium text-gray-500">{key}</span>
-                          <span className="text-sm font-semibold text-[#090909]">{val}</span>
-                        </div>
-                      ))}
-                    </motion.div>
-                  )}
-                  {activeTab === "reviews" && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                      {product.reviews.length === 0 ? (
-                        <p className="text-sm text-gray-400 italic">No reviews yet. Be the first to review!</p>
-                      ) : (
-                        <div className="space-y-3">
-                          {product.reviews.map((r, i) => (
-                            <div key={i} className="p-3 rounded-xl bg-gray-50">
-                              <div className="flex items-center gap-2 mb-1">
-                                <span className="text-sm font-semibold text-[#090909]">{r.user}</span>
-                                <div className="flex gap-0.5">
-                                  {Array.from({ length: 5 }).map((_, s) => (
-                                    <Star
-                                      key={s}
-                                      className={`h-3 w-3 ${s < r.rating ? "text-[#F1BF0A]" : "text-gray-300"}`}
-                                      fill={s < r.rating ? "#F1BF0A" : "none"}
-                                    />
+                    <motion.dl
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className="divide-y divide-gray-100"
+                    >
+                      {Object.entries(product.specifications).map(([key, val]) => {
+                        const parts = val
+                          .split(";")
+                          .map((s) => s.trim())
+                          .filter(Boolean);
+                        const isList = parts.length > 1;
+
+                        return (
+                          <div
+                            key={key}
+                            className="grid grid-cols-1 gap-1.5 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-x-6 sm:gap-y-0"
+                          >
+                            <dt className="text-xs font-semibold uppercase tracking-wide text-gray-400 sm:pt-0.5">
+                              {key}
+                            </dt>
+                            <dd className="min-w-0 text-sm font-medium leading-relaxed text-[#090909]">
+                              {isList ? (
+                                <ul className="space-y-1.5">
+                                  {parts.map((part) => (
+                                    <li key={part} className="flex gap-2">
+                                      <span
+                                        className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#183fad]"
+                                        aria-hidden
+                                      />
+                                      <span>{part}</span>
+                                    </li>
                                   ))}
-                                </div>
-                                <span className="text-xs text-gray-400 ml-auto">{r.date}</span>
-                              </div>
-                              <p className="text-sm text-gray-600">{r.comment}</p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </motion.div>
+                                </ul>
+                              ) : (
+                                val
+                              )}
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </motion.dl>
                   )}
                 </div>
 
                 <div className="mt-auto pt-4 border-t border-gray-100 space-y-3">
                   <div className="flex items-center gap-3">
                     <span className="text-sm font-semibold text-gray-500">Quantity</span>
-                    <div className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-1 py-0.5">
+                    <div className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-0.5 py-0.5">
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.85 }}
                         onClick={() => setQty(Math.max(1, qty - 1))}
-                        className="rounded-full p-1.5 hover:bg-gray-100 transition-colors"
+                        className="rounded-full min-h-11 min-w-11 flex items-center justify-center hover:bg-gray-100 transition-colors"
                         aria-label="Decrease"
                       >
                         <Minus className="h-3.5 w-3.5" />
@@ -248,7 +255,7 @@ export default function ProductDetailModal({ product, onClose }: Props) {
                         type="button"
                         whileTap={{ scale: 0.85 }}
                         onClick={() => setQty(qty + 1)}
-                        className="rounded-full p-1.5 hover:bg-gray-100 transition-colors"
+                        className="rounded-full min-h-11 min-w-11 flex items-center justify-center hover:bg-gray-100 transition-colors"
                         aria-label="Increase"
                       >
                         <Plus className="h-3.5 w-3.5" />
@@ -264,7 +271,7 @@ export default function ProductDetailModal({ product, onClose }: Props) {
                       className="flex-1 flex items-center justify-center gap-2 bg-[#F1BF0A] text-[#090909] rounded-full py-3.5 font-bold hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                     >
                       <ShoppingCart className="h-4 w-4" />
-                      {inCart ? "Add Again" : "Add to Cart"} — ${(product.price * qty).toFixed(2)}
+                      {inCart ? "Add Again" : "Add to Cart"} — ₹{(product.price * qty).toFixed(2)}
                     </motion.button>
                     <motion.button
                       type="button"
@@ -322,7 +329,7 @@ export default function ProductDetailModal({ product, onClose }: Props) {
                         className="w-full aspect-square object-cover rounded-xl mb-2"
                       />
                       <p className="text-xs font-bold text-[#090909] truncate">{rp.name}</p>
-                      <p className="text-xs font-semibold text-[#090909]">${rp.price}</p>
+                      <p className="text-xs font-semibold text-[#090909]">₹{rp.price}</p>
                     </motion.button>
                   ))}
                 </div>

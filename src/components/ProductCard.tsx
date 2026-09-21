@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ShoppingCart, Heart, Star } from "lucide-react";
+import { ShoppingCart, Heart } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { showToast } from "./ui/Toast";
@@ -51,11 +51,11 @@ export default function ProductCard({ product, onOpenDetail, index = 0 }: Props)
         if (e.key === "Enter") onOpenDetail(product);
       }}
     >
-      <div className="absolute top-5 right-5 flex gap-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+      <div className="absolute top-3 right-3 sm:top-5 sm:right-5 flex gap-2 z-10 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-200">
         <button
           type="button"
           onClick={handleWishlist}
-          className="flex items-center justify-center w-8 h-8 rounded-full border border-[#F1BF0A] bg-white text-[#F1BF0A] hover:bg-[#F1BF0A] hover:text-white transition-colors"
+          className="flex items-center justify-center min-h-11 min-w-11 h-11 w-11 md:h-8 md:w-8 md:min-h-8 md:min-w-8 rounded-full border border-[#F1BF0A] bg-white text-[#F1BF0A] hover:bg-[#F1BF0A] hover:text-white transition-colors shadow-sm"
           aria-label={activeWish ? "Remove from wishlist" : "Add to wishlist"}
         >
           <Heart className="w-4 h-4" fill={activeWish ? "currentColor" : "none"} />
@@ -63,7 +63,7 @@ export default function ProductCard({ product, onOpenDetail, index = 0 }: Props)
         <button
           type="button"
           onClick={handleAddToCart}
-          className="flex items-center justify-center w-8 h-8 rounded-full border border-[#F1BF0A] bg-white text-[#F1BF0A] hover:bg-[#F1BF0A] hover:text-white transition-colors"
+          className="flex items-center justify-center min-h-11 min-w-11 h-11 w-11 md:h-8 md:w-8 md:min-h-8 md:min-w-8 rounded-full border border-[#F1BF0A] bg-white text-[#F1BF0A] hover:bg-[#F1BF0A] hover:text-white transition-colors shadow-sm"
           aria-label={inCart ? "Increase quantity" : "Add to cart"}
         >
           <ShoppingCart className="w-4 h-4" />
@@ -75,26 +75,22 @@ export default function ProductCard({ product, onOpenDetail, index = 0 }: Props)
           src={product.image}
           alt={product.name}
           loading="lazy"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain bg-[#EEF1FB]"
           whileHover={{ scale: 1.04 }}
           transition={{ duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
         />
       </div>
 
       <div className="flex-1 flex flex-col mt-3">
-        <div className="flex items-center justify-between gap-2">
+        <div>
           <span className="text-xs font-medium text-[#183fad]/70 uppercase tracking-wider">{product.category}</span>
-          <span className="inline-flex items-center gap-0.5 text-xs text-gray-500">
-            <Star className="h-3 w-3 text-[#F1BF0A]" fill="#F1BF0A" />
-            {product.rating}
-          </span>
         </div>
         <h3 className="text-base font-bold text-[#090909] mt-1">{product.name}</h3>
         <p className="text-sm text-gray-500 mt-1 line-clamp-2">{product.desc}</p>
         <div className="flex items-center gap-2 mt-2">
-          <span className="text-lg font-bold text-[#090909]">${product.price}</span>
+          <span className="text-lg font-bold text-[#090909]">₹{product.price}</span>
           {product.originalPrice > product.price && (
-            <span className="text-sm text-gray-400 line-through">${product.originalPrice}</span>
+            <span className="text-sm text-gray-400 line-through">₹{product.originalPrice}</span>
           )}
         </div>
       </div>

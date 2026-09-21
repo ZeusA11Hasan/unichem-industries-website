@@ -10,16 +10,14 @@ import ProductDetailModal from "../components/ProductDetailModal";
 import ProductCard from "../components/ProductCard";
 import type { Product } from "../data/products";
 
-type SortOption = "newest" | "popular" | "price-asc" | "price-desc" | "alpha";
-const ITEMS_PER_PAGE = 9;
+type SortOption = "newest" | "price-asc" | "price-desc" | "alpha";
+const ITEMS_PER_PAGE = 15;
 
 export default function ProductsPage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
-  const [maxPrice, setMaxPrice] = useState(500);
-  const [minRating, setMinRating] = useState(0);
+  const [maxPrice, setMaxPrice] = useState(2000);
   const [sort, setSort] = useState<SortOption>("newest");
-  const [availability, setAvailability] = useState("all");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -41,55 +39,52 @@ export default function ProductsPage() {
       const ms = !q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
       const mc = category === "All" || p.category === category;
       const mp = p.price <= maxPrice;
-      const mr = Math.floor(p.rating) >= minRating;
-      const ma = availability === "all" || p.availability === availability;
-      return ms && mc && mp && mr && ma;
+      return ms && mc && mp;
     });
     list = [...list];
     if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
     else if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
     else if (sort === "alpha") list.sort((a, b) => a.name.localeCompare(b.name));
-    else if (sort === "popular") list.sort((a, b) => b.rating - a.rating);
     return list;
-  }, [search, category, maxPrice, minRating, sort, availability]);
+  }, [search, category, maxPrice, sort]);
 
   const displayed = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
   const hasMore = visibleCount < filtered.length;
 
   const resetFilters = () => {
-    setSearch(""); setCategory("All"); setMaxPrice(500); setMinRating(0); setSort("newest"); setAvailability("all");
+    setSearch(""); setCategory("All"); setMaxPrice(2000); setSort("newest");
   };
 
   const sortOptions: { value: SortOption; label: string }[] = [
     { value: "newest", label: "Newest" },
-    { value: "popular", label: "Popular" },
     { value: "price-asc", label: "Price: Low to High" },
     { value: "price-desc", label: "Price: High to Low" },
     { value: "alpha", label: "Alphabetical" },
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8F9FE]">
+    <div className="min-h-screen bg-[#F8F9FE] overflow-x-hidden">
       <ToastContainer />
 
       {/* Page Header */}
       <div className="bg-white border-b border-gray-100 sticky top-0 z-30">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+        <div className="max-w-[1600px] mx-auto py-3 sm:py-5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-6 lg:px-8">
+          {/* Mobile: title row + controls row so Filter never clips on narrow Android */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="flex items-center gap-3 min-w-0">
               <Link
                 to="/"
-                className="flex items-center gap-1.5 rounded-full bg-[#EEF1FB] px-3 py-2 text-sm font-medium text-[#090909] hover:bg-[#E0E5F5] transition-colors"
+                className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#EEF1FB] p-2.5 sm:px-3 sm:py-2 text-sm font-medium text-[#090909] hover:bg-[#E0E5F5] transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span className="hidden sm:inline">Home</span>
               </Link>
-              <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-[#090909]">Products</h1>
-                <p className="text-sm text-gray-500 mt-0.5">{filtered.length} products found</p>
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-2xl font-bold text-[#090909] truncate">SKM Products</h1>
+                <p className="text-sm text-gray-500 mt-0.5 truncate">{filtered.length} products from the SKM catalogue</p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0 w-full sm:w-auto justify-stretch sm:justify-end">
               <div className="hidden sm:flex items-center bg-[#EEF1FB] rounded-full p-0.5">
                 <button onClick={() => setView("grid")}
                   className={`p-2 rounded-full transition-colors ${view === "grid" ? "bg-white shadow-sm" : "hover:bg-white/50"}`}
@@ -98,16 +93,16 @@ export default function ProductsPage() {
                   className={`p-2 rounded-full transition-colors ${view === "list" ? "bg-white shadow-sm" : "hover:bg-white/50"}`}
                   aria-label="List view"><List className="h-4 w-4 text-[#090909]" /></button>
               </div>
-              <div className="relative">
+              <div className="relative min-w-0 flex-1 sm:flex-initial">
                 <button onClick={() => setShowSortDropdown(!showSortDropdown)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-full bg-[#EEF1FB] text-sm font-medium text-[#090909] hover:bg-[#E0E5F5] transition-colors">
-                  {sortOptions.find(s => s.value === sort)?.label}
-                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showSortDropdown ? "rotate-180" : ""}`} />
+                  className="flex w-full sm:w-auto items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#EEF1FB] text-sm font-medium text-[#090909] hover:bg-[#E0E5F5] transition-colors">
+                  <span className="truncate">{sortOptions.find(s => s.value === sort)?.label}</span>
+                  <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${showSortDropdown ? "rotate-180" : ""}`} />
                 </button>
                 <AnimatePresence>
                   {showSortDropdown && (
                     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
-                      className="absolute right-0 top-full mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-40">
+                      className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-full sm:w-48 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-40">
                       {sortOptions.map((opt) => (
                         <button key={opt.value} onClick={() => { setSort(opt.value); setShowSortDropdown(false); }}
                           className={`w-full text-left px-4 py-3 text-sm transition-colors ${sort === opt.value ? "bg-[#F1BF0A]/10 text-[#090909] font-semibold" : "text-gray-600 hover:bg-gray-50"}`}>
@@ -119,8 +114,9 @@ export default function ProductsPage() {
                 </AnimatePresence>
               </div>
               <button onClick={() => setShowMobileFilters(true)}
-                className="lg:hidden flex items-center gap-2 px-3 py-2 rounded-full bg-[#EEF1FB] text-sm font-medium text-[#090909] hover:bg-[#E0E5F5] transition-colors">
-                <SlidersHorizontal className="h-4 w-4" /> Filters
+                className="lg:hidden flex shrink-0 items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#EEF1FB] text-sm font-medium text-[#090909] hover:bg-[#E0E5F5] transition-colors whitespace-nowrap">
+                <SlidersHorizontal className="h-4 w-4 shrink-0" />
+                <span>Filter</span>
               </button>
             </div>
           </div>
@@ -156,30 +152,10 @@ export default function ProductsPage() {
                 </div>
               </div>
               <div>
-                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">Max Price: ${maxPrice}</label>
-                <input type="range" min={0} max={500} value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))}
+                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">Max Price: ₹{maxPrice}</label>
+                <input type="range" min={0} max={2000} value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))}
                   className="w-full accent-[#183fad] h-1.5 rounded-full appearance-none cursor-pointer bg-[#EEF1FB]" />
-                <div className="flex justify-between text-xs text-gray-400 mt-1"><span>$0</span><span>$500+</span></div>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">Min Rating</label>
-                <div className="flex gap-1">
-                  {[1, 2, 3, 4, 5].map((r) => (
-                    <button key={r} onClick={() => setMinRating(r === minRating ? 0 : r)}
-                      className={`p-1 rounded-lg transition-colors ${r <= minRating ? "text-[#F1BF0A]" : "text-gray-300"}`}>
-                      <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" /></svg>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">Availability</label>
-                <div className="space-y-1.5">
-                  {[{value:"all",label:"All"},{value:"in-stock",label:"In Stock"},{value:"low-stock",label:"Low Stock"},{value:"out-of-stock",label:"Out of Stock"}].map((opt) => (
-                    <button key={opt.value} onClick={() => setAvailability(opt.value)}
-                      className={`block w-full text-left px-3 py-2 rounded-xl text-sm transition-colors ${availability === opt.value ? "bg-[#183fad]/10 text-[#183fad] font-semibold" : "text-gray-600 hover:bg-gray-50"}`}>{opt.label}</button>
-                  ))}
-                </div>
+                <div className="flex justify-between text-xs text-gray-400 mt-1"><span>₹0</span><span>₹2000</span></div>
               </div>
             </div>
           </aside>
@@ -192,10 +168,19 @@ export default function ProductsPage() {
                   onClick={() => setShowMobileFilters(false)} className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm lg:hidden" />
                 <motion.aside initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }}
                   transition={{ type: "spring", damping: 28, stiffness: 300 }}
-                  className="fixed left-0 top-0 z-50 h-full w-80 bg-white shadow-2xl lg:hidden overflow-y-auto">
-                  <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                  className="fixed left-0 top-0 z-50 h-full w-[min(20rem,100vw)] bg-white shadow-2xl lg:hidden overflow-y-auto overscroll-contain"
+                  data-lenis-prevent>
+                  <div
+                    className="flex items-center justify-between p-5 border-b border-gray-100"
+                    style={{ paddingTop: "max(1.25rem, env(safe-area-inset-top))" }}
+                  >
                     <h3 className="text-lg font-bold text-[#090909]"><SlidersHorizontal className="h-4 w-4 inline mr-2" /> Filters</h3>
-                    <button onClick={() => setShowMobileFilters(false)} className="rounded-full p-2 hover:bg-gray-100 transition-colors" aria-label="Close">
+                    <button
+                      type="button"
+                      onClick={() => setShowMobileFilters(false)}
+                      className="rounded-full min-h-11 min-w-11 flex items-center justify-center hover:bg-gray-100 transition-colors"
+                      aria-label="Close"
+                    >
                       <X className="h-5 w-5 text-gray-500" />
                     </button>
                   </div>
@@ -215,29 +200,8 @@ export default function ProductsPage() {
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">Max Price: ${maxPrice}</label>
-                      <input type="range" min={0} max={500} value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} className="w-full accent-[#183fad]" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">Min Rating</label>
-                      <div className="flex gap-1">
-                        {[1, 2, 3, 4, 5].map((r) => (
-                          <button key={r} onClick={() => setMinRating(r === minRating ? 0 : r)}
-                            className={`p-1 rounded-lg ${r <= minRating ? "text-[#F1BF0A]" : "text-gray-300"}`}>
-                            <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" /></svg>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">Availability</label>
-                      <select value={availability} onChange={(e) => setAvailability(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-[#EEF1FB] text-sm focus:outline-none focus:ring-2 focus:ring-[#183fad]">
-                        <option value="all">All</option>
-                        <option value="in-stock">In Stock</option>
-                        <option value="low-stock">Low Stock</option>
-                        <option value="out-of-stock">Out of Stock</option>
-                      </select>
+                      <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">Max Price: ₹{maxPrice}</label>
+                      <input type="range" min={0} max={2000} value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} className="w-full accent-[#183fad]" />
                     </div>
                     <button onClick={() => { resetFilters(); setShowMobileFilters(false); }}
                       className="w-full py-3 rounded-full bg-[#183fad] text-white text-sm font-bold hover:brightness-110 transition-all">
@@ -282,8 +246,8 @@ export default function ProductsPage() {
                             <h3 className="text-base font-bold text-[#090909] mt-0.5">{product.name}</h3>
                             <p className="text-sm text-gray-500 mt-1">{product.desc}</p>
                             <div className="flex items-center gap-3 mt-auto pt-2">
-                              <span className="text-lg font-bold text-[#090909]">${product.price}</span>
-                              <span className="text-sm text-gray-400 line-through">${product.originalPrice}</span>
+                              <span className="text-lg font-bold text-[#090909]">₹{product.price}</span>
+                              <span className="text-sm text-gray-400 line-through">₹{product.originalPrice}</span>
                             </div>
                           </div>
                         </motion.div>
